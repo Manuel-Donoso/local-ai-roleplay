@@ -6,6 +6,21 @@ info:
 http:
   method: POST
   url: http://localhost:11434/api/chat
+  body:
+    type: json
+    data: |-
+      {
+        "model": "qwen3.5:9b",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Responde únicamente: modelo descargado."
+          }
+        ],
+        "think": false,
+        "stream": false,
+        "keep_alive": 0
+      }
   auth: inherit
 
 settings:
