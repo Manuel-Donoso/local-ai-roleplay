@@ -1,0 +1,14 @@
+# ============================================================
+# MINIPROYECTO 02 - REGLAS DE REESCRITURA DE APACHE
+# ============================================================
+
+# Activamos el motor de reescritura.
+RewriteEngine On
+
+# Si el archivo o directorio solicitado existe,
+# Apache lo sirve directamente.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# El resto de peticiones se envían al punto de entrada.
+RewriteRule ^ index.php [QSA,L]

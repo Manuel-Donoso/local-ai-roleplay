@@ -1,0 +1,124 @@
+# ============================================================
+# PROYECTO: Servidor Web de Roleplay
+# MINIPROYECTO: 02 - Interfaz Web Básica con Ollama
+#
+# SERVICIOS:
+#   1. Ollama: motor de inteligencia artificial (ROCm).
+#   2. API PHP: intermediario entre la web y Ollama.
+#   3. Web: servidor Nginx para HTML, CSS y JavaScript.
+# ============================================================
+
+services:
+  # ----------------------------------------------------------
+  # SERVICIO 1: OLLAMA
+  # ----------------------------------------------------------
+  ollama:
+    image: ollama/ollama:rocm
+    container_name: roleplay-02-ollama
+
+    # Reinicia el contenedor automáticamente salvo que
+    # se detenga manualmente.
+    restart: unless-stopped
+
+    # Publica Ollama únicamente en localhost.
+    # Esto permite realizar pruebas desde Bruno.
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+
+    environment:
+      # Permite que los demás contenedores accedan a Ollama.
+      - OLLAMA_HOST=0.0.0.0:11434
+
+    volumes:
+      # Reutiliza los modelos descargados en el miniproyecto 01.
+      # No se crea una segunda copia de los modelos.
+      - ${OLLAMA_DATA_PATH}:/root/.ollama
+
+    devices:
+      # Dispositivo necesario para acceder a ROCm.
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+
+    group_add:
+      # Grupo de acceso al dispositivo de vídeo.
+      - "44"
+
+      # Grupo de acceso al dispositivo render.
+      - "992"
+
+    # Configuración de compatibilidad utilizada
+    # anteriormente con nuestra GPU AMD.
+    security_opt:
+      - seccomp=unconfined
+
+    # Red privada compartida entre los tres servicios.
+    networks:
+      - roleplay_02_red
+
+  # ----------------------------------------------------------
+  # SERVICIO 2: API PHP
+  # ----------------------------------------------------------
+  api_php:
+    build:
+      # Directorio donde se encuentra el Dockerfile de PHP.
+      context: ./api
+
+    container_name: roleplay-02-api-php
+    restart: unless-stopped
+
+    environment:
+      # Dirección interna de Ollama dentro de Docker.
+      # No debemos utilizar localhost en esta comunicación.
+      - OLLAMA_URL=http://ollama:11434
+
+      # Modelo que se utilizará inicialmente en las conversaciones.
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3.5:9b}
+
+    volumes:
+      # Monta el código PHP para facilitar su desarrollo.
+      - ./api:/var/www/html
+
+    # Expone el puerto de Apache únicamente dentro de Docker.
+    expose:
+      - "80"
+
+    depends_on:
+      # Ollama debe iniciarse antes que la API.
+      - ollama
+
+    networks:
+      - roleplay_02_red
+
+  # ----------------------------------------------------------
+  # SERVICIO 3: SERVIDOR WEB NGINX
+  # ----------------------------------------------------------
+  web:
+    image: nginx:alpine
+    container_name: roleplay-02-web
+    restart: unless-stopped
+
+    ports:
+      # Puerto de acceso desde el navegador del anfitrión.
+      - "${WEB_PORT:-8082}:80"
+
+    volumes:
+      # Archivos públicos de la interfaz web.
+      - ./web/public:/usr/share/nginx/html:ro
+
+      # Configuración personalizada de Nginx.
+      - ./web/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+    depends_on:
+      # La API debe iniciarse antes que el servidor web.
+      - api_php
+
+    networks:
+      - roleplay_02_red
+
+# ------------------------------------------------------------
+# RED INTERNA
+# ------------------------------------------------------------
+networks:
+  roleplay_02_red:
+    name: roleplay_02_red
+    driver: bridge
