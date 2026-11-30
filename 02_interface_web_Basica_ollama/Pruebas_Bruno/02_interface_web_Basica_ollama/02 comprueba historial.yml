@@ -1,0 +1,36 @@
+info:
+  name: 02 comprueba historial
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://127.0.0.1:8082/api/chat
+  body:
+    type: json
+    data: |-
+      {
+          "model": "qwen3.5:9b",
+          "messages": [
+              {
+                  "role": "user",
+                  "content": "Me llamo Alejandro."
+              },
+              {
+                  "role": "assistant",
+                  "content": "Encantado, Alejandro."
+              },
+              {
+                  "role": "user",
+                  "content": "¿Cómo me llamo?"
+              }
+          ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
