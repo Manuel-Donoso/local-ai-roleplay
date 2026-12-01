@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+
+    <!-- Adaptación a dispositivos móviles -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Roleplay IA- generación de imágenes</title>
+
+    <!-- Hoja de estilos principal -->
+    <link rel="stylesheet" href="assets/css/styles.css" />
+  </head>
+
+  <body>
+    <div class="app-container">
+      <!-- ================================================
+             BARRA LATERAL
+        ================================================= -->
+
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <span class="logo-icon">✦</span>
+            <div>
+              <h1>Roleplay IA</h1>
+              <span class="subtitle">Local AI Studio</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-content">
+          <div class="section-title">CONFIGURACIÓN</div>
+
+          <!-- Selector de modelo -->
+          <div class="form-group">
+            <label for="model-select">Modelo de IA</label>
+
+            <select id="model-select">
+              <option value="">Cargando modelos...</option>
+            </select>
+          </div>
+
+          <!-- Estado de conexión -->
+          <div class="connection-status">
+            <span class="status-indicator" id="connection-indicator"></span>
+
+            <div>
+              <span class="status-title" id="connection-title">
+                Comprobando conexión
+              </span>
+
+              <span class="status-description" id="connection-description">
+                Conectando con los servicios...
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>Miniproyecto 04</span>
+          <span>Interfaz básica con ComfyUI</span>
+        </div>
+      </aside>
+
+      <!-- ================================================
+             CONTENIDO PRINCIPAL
+        ================================================= -->
+
+      <main class="main-content">
+        <!-- Cabecera -->
+        <header class="chat-header">
+           <div class="header-content">
+            <h2>Unir dos avatares</h2>
+            <p><a href="pages/imagenDesdeTexto.html">Generar imagen desde texto</a> <a href="pages/unirDosAvatares.html">Unir dos avatares</a></p>
+          </div>
+
+        </header>
+
+     
+
+        <footer class="chat-input-container">
+          
+
+       
+        </footer>
+      </main>
+    </div>
+
+    <!-- JavaScript principal -->
+    <script src="assets/js/app.js"></script>
+  </body>
+</html>

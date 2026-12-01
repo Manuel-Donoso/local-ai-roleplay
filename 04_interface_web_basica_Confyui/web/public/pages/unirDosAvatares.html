@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+
+    <!-- Adaptación a dispositivos móviles -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Roleplay IA - unir dos avatares</title>
+
+    <!-- Hoja de estilos principal -->
+    <link rel="stylesheet" href="../assets/css/styles.css" />
+    <link rel="stylesheet" href="../assets/css/unirDosAvatares.css" />
+  </head>
+
+  <body>
+    <div class="app-container">
+      <!-- ================================================
+                BARRA LATERAL
+            ================================================= -->
+
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <span class="logo-icon">✦</span>
+            <div>
+              <h1>Roleplay IA</h1>
+              <span class="subtitle">Local AI Studio</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-content">
+          <div class="section-title">CONFIGURACIÓN</div>
+
+          <!-- Selector de modelo -->
+          <div class="form-group">
+            <label for="model-select">Modelo de IA</label>
+
+            <select id="model-select">
+              <option value="">Cargando modelos...</option>
+            </select>
+          </div>
+
+          <!-- Estado de conexión -->
+          <div class="connection-status">
+            <span class="status-indicator" id="connection-indicator"></span>
+
+            <div>
+              <span class="status-title" id="connection-title">
+                Comprobando conexión
+              </span>
+
+              <span class="status-description" id="connection-description">
+                Conectando con los servicios...
+              </span>
+            </div>
+          </div>
+
+          <p>
+            <a href="imagenDesdeTexto.html">Generar imagen desde texto</a>
+          </p>
+
+          <p>
+            <a href="unirDosAvatares.html" class="active">Unir dos avatares</a>
+          </p>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>Miniproyecto 04</span>
+          <span>Interfaz básica con ComfyUI</span>
+        </div>
+      </aside>
+
+      <!-- ================================================
+                CONTENIDO PRINCIPAL
+            ================================================= -->
+
+      <main class="main-content">
+        <!-- Cabecera -->
+        <header class="chat-header">
+          <div class="header-content">
+            <h2>Unir dos avatares</h2>
+          </div>
+        </header>
+
+        <!-- Contenedor principal: Formulario a la izquierda, Imágenes a la derecha -->
+        <section class="workspace-grid">
+          <div class="form-container">
+            <form id="dataForm">
+              <!-- Dos botones para subir imágenes + Nombre del proyecto (3 por fila) -->
+              <div class="grid-inputs">
+                <div class="form-group">
+                  <label for="avatar1Input">Subir Avatar 1:</label>
+                  <input
+                    type="file"
+                    id="avatar1Input"
+                    name="avatar1"
+                    accept="image/*"
+                    class="file-input"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="avatar2Input">Subir Avatar 2:</label>
+                  <input
+                    type="file"
+                    id="avatar2Input"
+                    name="avatar2"
+                    accept="image/*"
+                    class="file-input"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="NombreGuardar">Nombre del Proyecto:</label>
+                  <input
+                    type="text"
+                    id="NombreGuardar"
+                    name="NombreGuardar"
+                    placeholder="Ej. Fusión Avatares"
+                    required
+                  />
+                </div>
+              </div>
+
+              <!-- Campos en cuadrícula de 3 por fila -->
+              <div class="grid-inputs">
+                <div class="form-group">
+                  <label for="modeloSelect">Control después de generar</label>
+                  <select id="modeloSelect" name="modelo" required>
+                    <option value="" disabled selected>
+                      -- Elige un modelo --
+                    </option>
+                    <option value="Fixed">Fixed</option>
+                    <option value="increment">increment</option>
+                    <option value="decrement">decrement</option>
+                    <option value="randomize">randomize</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="programadorSelect">Programador</label>
+                  <select id="programadorSelect" name="programador" required>
+                    <option value="" disabled selected>
+                      -- Elige un programador --
+                    </option>
+                    <option value="simple">simple</option>
+                    <option value="sgm_uniform">sgm_uniform</option>
+                    <option value="karras">karras</option>
+                    <option value="exponential">exponential</option>
+                    <option value="ddim_uniform">ddim_uniform</option>
+                    <option value="beta">beta</option>
+                    <option value="normal">normal</option>
+                    <option value="linear_quadratic">linear_quadratic</option>
+                    <option value="ki_optimal">ki_optimal</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="cfg">cfg</label>
+                  <input
+                    type="number"
+                    id="cfg"
+                    name="cfg"
+                    step="0.01"
+                    min="0"
+                    max="10"
+                    placeholder="0.75"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="ruido">reducción de ruido</label>
+                  <input
+                    type="number"
+                    id="ruido"
+                    name="ruido"
+                    step="0.01"
+                    min="0"
+                    max="10"
+                    placeholder="0.75"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Ancho">Resolución ancho (px):</label>
+                  <input
+                    type="text"
+                    id="Ancho"
+                    name="Ancho"
+                    placeholder="1024"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Alto">Resolución alto (px):</label>
+                  <input
+                    type="text"
+                    id="Alto"
+                    name="Alto"
+                    placeholder="1024"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Semilla">Semilla (Seed):</label>
+                  <input
+                    type="number"
+                    id="Semilla"
+                    name="Semilla"
+                    placeholder="123456789"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Pasos">Pasos de Generación:</label>
+                  <input
+                    type="number"
+                    id="Pasos"
+                    name="Pasos"
+                    placeholder="20"
+                  />
+                </div>
+              </div>
+
+              <!-- Primer Textarea -->
+              <div class="form-group">
+                <label for="PromptNegativo"
+                  >Prompt Negativo / Restricciones:</label
+                >
+                <textarea
+                  id="PromptNegativo"
+                  name="PromptNegativo"
+                  rows="2"
+                  placeholder="Elementos que deseas evitar en la imagen..."
+                ></textarea>
+              </div>
+
+              <!-- Segundo Textarea -->
+              <div class="form-group">
+                <label for="PromptPrincipal"
+                  >Prompt Principal (Descripción):</label
+                >
+                <textarea
+                  id="PromptPrincipal"
+                  name="PromptPrincipal"
+                  rows="3"
+                  placeholder="Describe detalladamente cómo quieres unir ambos avatares..."
+                  required
+                ></textarea>
+              </div>
+
+              <!-- Botón de envío -->
+              <div class="form-actions">
+                <button type="submit" class="btn-submit">Unir Avatares</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Panel derecho: Dos imágenes subidas + Imagen generada -->
+          <aside class="preview-panel">
+            <div class="preview-avatars-row">
+              <div class="preview-card compact-card">
+                <h3>Avatar 1</h3>
+                <div class="image-box avatar-box" id="avatar1Box">
+                  <img
+                    id="avatar1Preview"
+                    src=""
+                    alt="Previsualización Avatar 1"
+                    class="hidden"
+                  />
+                  <span id="avatar1Placeholder" class="placeholder-text"
+                    >Sin imagen subida...</span
+                  >
+                </div>
+              </div>
+
+              <div class="preview-card compact-card">
+                <h3>Avatar 2</h3>
+                <div class="image-box avatar-box" id="avatar2Box">
+                  <img
+                    id="avatar2Preview"
+                    src=""
+                    alt="Previsualización Avatar 2"
+                    class="hidden"
+                  />
+                  <span id="avatar2Placeholder" class="placeholder-text"
+                    >Sin imagen subida...</span
+                  >
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-card result-card">
+              <h3>Imagen Generada (Resultado)</h3>
+              <div class="image-box result-box" id="generatedBox">
+                <img
+                  id="generatedPreview"
+                  src=""
+                  alt="Previsualización generada"
+                  class="hidden"
+                />
+                <span id="generatedPlaceholder" class="placeholder-text"
+                  >Esperando generación...</span
+                >
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <footer class="chat-input-container"></footer>
+      </main>
+    </div>
+  </body>
+</html>

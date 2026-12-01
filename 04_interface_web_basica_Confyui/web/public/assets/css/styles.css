@@ -1,0 +1,685 @@
+/* ============================================================
+   MINIPROYECTO 04 - INTERFAZ WEB BÁSICA CON ConfyUI
+   Diseño oscuro espacial: morados y azules.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   VARIABLES GLOBALES
+------------------------------------------------------------ */
+
+:root {
+  --background: #090b18;
+  --background-secondary: #101329;
+  --panel: #12162d;
+  --panel-hover: #191e3b;
+
+  --primary: #8b5cf6;
+  --primary-light: #a78bfa;
+  --secondary: #3b82f6;
+
+  --text: #f1f0ff;
+  --text-secondary: #a3a6c2;
+  --text-muted: #6f7394;
+
+  --border: rgba(167, 139, 250, 0.14);
+
+  --user-message: #25234c;
+  --assistant-message: #151a34;
+
+  --success: #34d399;
+  --danger: #fb7185;
+
+  --radius: 14px;
+}
+
+/* ------------------------------------------------------------
+   REINICIO Y CONFIGURACIÓN GENERAL
+------------------------------------------------------------ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  background:
+    radial-gradient(
+      circle at 80% 10%,
+      rgba(76, 29, 149, 0.17),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at 15% 85%,
+      rgba(30, 64, 175, 0.13),
+      transparent 35%
+    ),
+    var(--background);
+
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------
+   ENLACES GENERALES Y DE NAVEGACIÓN
+------------------------------------------------------------ */
+
+a {
+  color: var(--primary-light);
+  text-decoration: none;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Enlaces dentro de la barra lateral */
+.sidebar-content p {
+  margin-top: 12px;
+}
+
+.sidebar-content a {
+  display: flex;
+  align-items: center;
+  padding: 11px 14px;
+
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  border-radius: 10px;
+
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sidebar-content a:hover {
+  background: var(--panel-hover);
+  border-color: rgba(167, 139, 250, 0.32);
+  border-left-color: var(--primary);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.sidebar-content a.active {
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.38);
+  border-left-color: var(--primary-light);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------
+   ESTRUCTURA PRINCIPAL
+------------------------------------------------------------ */
+
+.app-container {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* ------------------------------------------------------------
+   BARRA LATERAL
+------------------------------------------------------------ */
+
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+
+  background: rgba(13, 16, 36, 0.92);
+  border-right: 1px solid var(--border);
+}
+
+.sidebar-header {
+  padding: 28px 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+
+  color: white;
+  font-size: 24px;
+  box-shadow: 0 0 25px rgba(139, 92, 246, 0.3);
+}
+
+.logo h1 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.subtitle {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.sidebar-content {
+  flex: 1;
+  padding: 28px 20px;
+}
+
+.section-title {
+  margin-bottom: 22px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+/* ------------------------------------------------------------
+   SELECTOR DE MODELOS
+------------------------------------------------------------ */
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-group label {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.form-group select {
+  width: 100%;
+  padding: 12px;
+
+  color: var(--text);
+  background: var(--panel);
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  outline: none;
+
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.form-group select:focus {
+  border-color: var(--primary);
+}
+
+.form-group select option {
+  background: var(--panel);
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------
+   ESTADO DE CONEXIÓN
+------------------------------------------------------------ */
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin-top: 30px;
+  padding: 14px;
+
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.status-indicator {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.status-indicator.online {
+  background: var(--success);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.5);
+}
+
+.status-indicator.offline {
+  background: var(--danger);
+}
+
+.status-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-description {
+  display: block;
+  margin-top: 4px;
+
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* ------------------------------------------------------------
+   PIE DE LA BARRA LATERAL
+------------------------------------------------------------ */
+
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  padding: 20px;
+
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* ------------------------------------------------------------
+   CONTENIDO PRINCIPAL
+------------------------------------------------------------ */
+
+.main-content {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* ------------------------------------------------------------
+   CABECERA DEL CHAT
+------------------------------------------------------------ */
+
+.chat-header {
+  min-height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  padding: 20px 35px;
+
+  background: rgba(13, 16, 36, 0.55);
+  border-bottom: 1px solid var(--border);
+}
+
+.chat-header h2 {
+  font-size: 18px;
+}
+
+.chat-header p {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------
+   BOTONES
+------------------------------------------------------------ */
+
+button {
+  font-family: inherit;
+}
+
+.secondary-button {
+  padding: 10px 15px;
+
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.secondary-button:hover {
+  background: var(--panel-hover);
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------
+   ÁREA DE CONVERSACIÓN
+------------------------------------------------------------ */
+
+.chat-area {
+  flex: 1;
+  overflow-y: auto;
+
+  display: flex;
+  flex-direction: column;
+
+  padding: 35px;
+}
+
+/* ------------------------------------------------------------
+   MENSAJE DE BIENVENIDA
+------------------------------------------------------------ */
+
+.welcome-message {
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+
+  text-align: center;
+}
+
+.welcome-icon {
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+
+  margin: 0 auto 25px;
+
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+
+  font-size: 34px;
+  box-shadow: 0 0 40px rgba(139, 92, 246, 0.2);
+}
+
+.welcome-message h2 {
+  font-size: 25px;
+  font-weight: 600;
+}
+
+.welcome-message p {
+  margin-top: 14px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* ------------------------------------------------------------
+   MENSAJES DE CONVERSACIÓN
+------------------------------------------------------------ */
+
+.message {
+  width: 100%;
+  max-width: 850px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  margin: 0 auto 24px;
+}
+
+.message-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.message-avatar {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+
+  border-radius: 8px;
+  background: var(--panel-hover);
+
+  color: var(--primary-light);
+  font-size: 12px;
+}
+
+.message-content {
+  padding: 15px 18px;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  font-size: 14px;
+  line-height: 1.7;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message.user .message-content {
+  background: var(--user-message);
+  border-color: rgba(139, 92, 246, 0.2);
+}
+
+.message.assistant .message-content {
+  background: var(--assistant-message);
+}
+
+/* ------------------------------------------------------------
+   ZONA DE ESCRITURA
+------------------------------------------------------------ */
+
+.chat-input-container {
+  padding: 20px 35px 15px;
+
+  background: rgba(13, 16, 36, 0.7);
+  border-top: 1px solid var(--border);
+}
+
+.chat-form {
+  max-width: 850px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+
+  margin: 0 auto;
+  padding: 12px;
+
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  transition: border-color 0.2s ease;
+}
+
+.chat-form:focus-within {
+  border-color: var(--primary);
+}
+
+.chat-form textarea {
+  flex: 1;
+  min-height: 26px;
+  max-height: 160px;
+  resize: none;
+
+  padding: 5px;
+
+  background: transparent;
+  border: none;
+  outline: none;
+
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.chat-form textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.chat-form button {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+
+  border: none;
+  border-radius: 10px;
+
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+
+  color: white;
+  font-size: 23px;
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.chat-form button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
+}
+
+.chat-form button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.input-disclaimer {
+  margin-top: 12px;
+
+  color: var(--text-muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------
+   BARRA DE DESPLAZAMIENTO
+------------------------------------------------------------ */
+
+.chat-area::-webkit-scrollbar {
+  width: 7px;
+}
+
+.chat-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chat-area::-webkit-scrollbar-thumb {
+  background: #303453;
+  border-radius: 10px;
+}
+
+/* ------------------------------------------------------------
+   DISEÑO RESPONSIVE
+------------------------------------------------------------ */
+
+@media (max-width: 760px) {
+  .sidebar {
+    width: 220px;
+    min-width: 220px;
+  }
+
+  .chat-header {
+    padding: 18px;
+  }
+
+  .chat-area {
+    padding: 20px;
+  }
+
+  .chat-input-container {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-container {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sidebar-header {
+    padding: 15px 18px;
+  }
+
+  .sidebar-content {
+    padding: 15px 18px;
+  }
+
+  .section-title {
+    margin-bottom: 12px;
+  }
+
+  .connection-status {
+    margin-top: 15px;
+  }
+
+  .sidebar-footer {
+    display: none;
+  }
+
+  .main-content {
+    height: auto;
+    min-height: 0;
+    flex: 1;
+  }
+
+  .chat-header {
+    min-height: 75px;
+    padding: 14px;
+  }
+
+  .chat-header p {
+    display: none;
+  }
+
+  .chat-header h2 {
+    font-size: 15px;
+  }
+
+  .secondary-button {
+    padding: 9px;
+    font-size: 11px;
+  }
+
+  .chat-area {
+    min-height: 350px;
+    padding: 15px;
+  }
+
+  .welcome-message h2 {
+    font-size: 20px;
+  }
+
+  .welcome-message p {
+    font-size: 13px;
+  }
+
+  .chat-input-container {
+    padding: 12px;
+  }
+}
