@@ -24,7 +24,13 @@ services:
       # Monta el código PHP para facilitar su desarrollo.
       - ./api:/var/www/html
 
-    # Expone el puerto de Apache únicamente dentro de Docker.
+      # Monta el código PHP para facilitar su desarrollo.
+      - ./api:/var/www/html
+
+      # Monta los workflows de ComfyUI en modo solo lectura.
+      - ./workflows:/var/www/workflows:ro
+
+      # Expone el puerto de Apache únicamente dentro de Docker.
     expose:
       - "80"
 
@@ -133,7 +139,6 @@ services:
       # Extensiones personalizadas.
       - /mnt/DATOS_SSD/ModelosIA/ConfyUI/custom_nodes:/root/ComfyUI/custom_nodes
 
-  
     networks:
       - roleplay_04_red
 # ------------------------------------------------------------

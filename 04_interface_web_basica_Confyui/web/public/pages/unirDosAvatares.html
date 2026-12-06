@@ -33,22 +33,13 @@
         <div class="sidebar-content">
           <div class="section-title">CONFIGURACIÓN</div>
 
-          <!-- Selector de modelo -->
-          <div class="form-group">
-            <label for="model-select">Modelo de IA</label>
-
-            <select id="model-select">
-              <option value="">Cargando modelos...</option>
-            </select>
-          </div>
-
           <!-- Estado de conexión -->
           <div class="connection-status">
-            <span class="status-indicator" id="connection-indicator"></span>
+            <span class="status-indicator" id="connection-indicator-api"></span>
 
             <div>
-              <span class="status-title" id="connection-title">
-                Comprobando conexión
+              <span class="status-title" id="connection-API">
+                Comprobando conexión con la API
               </span>
 
               <span class="status-description" id="connection-description">
@@ -57,8 +48,33 @@
             </div>
           </div>
 
+          <div class="connection-status">
+            <span
+              class="status-indicator"
+              id="connection-indicator-confyui"
+            ></span>
+
+            <div>
+              <span class="status-title" id="connection-ConfyUI">
+                Comprobando conexión con ComfyUI
+              </span>
+
+              <span
+                class="status-description"
+                id="connection-ConfyUI-description"
+              >
+                Conectando con los servicios...
+              </span>
+            </div>
+          </div>
+
           <p>
             <a href="imagenDesdeTexto.html">Generar imagen desde texto</a>
+          </p>
+          <p>
+            <a href="modificarUnaImagenGenerada.html"
+              >Modificar una imagen generada</a
+            >
           </p>
 
           <p>
@@ -318,5 +334,6 @@
         <footer class="chat-input-container"></footer>
       </main>
     </div>
+    <script src="../assets/js/connectionStatus.js"></script>
   </body>
 </html>

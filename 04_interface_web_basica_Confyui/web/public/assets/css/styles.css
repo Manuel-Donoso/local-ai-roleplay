@@ -265,13 +265,18 @@ a:focus-visible {
   background: var(--text-muted);
 }
 
-.status-indicator.online {
+.status-indicator.connected {
   background: var(--success);
   box-shadow: 0 0 10px rgba(52, 211, 153, 0.5);
 }
 
-.status-indicator.offline {
+.status-indicator.disconnected {
   background: var(--danger);
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.5);
+}
+
+.status-indicator.checking {
+  background: var(--text-muted);
 }
 
 .status-title {

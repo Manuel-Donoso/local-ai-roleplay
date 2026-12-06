@@ -33,6 +33,7 @@ RUN apt-get update && apt-get install -y \
     && docker-php-ext-install \
     mbstring \
     && apt-get clean \
+    && docker-php-ext-install curl mbstring \
     && rm -rf /var/lib/apt/lists/*
 
 # ------------------------------------------------------------

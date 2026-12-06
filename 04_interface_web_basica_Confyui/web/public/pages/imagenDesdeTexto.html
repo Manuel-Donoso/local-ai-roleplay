@@ -8,6 +8,8 @@
 
     <title>Roleplay IA- generación de imágenes</title>
 
+    <link rel="icon" href="data:," />
+
     <!-- Hoja de estilos principal -->
     <link rel="stylesheet" href="../assets/css/styles.css" />
     <link rel="stylesheet" href="../assets/css/imagenDesdeTexto.css" />
@@ -22,7 +24,7 @@
       <aside class="sidebar">
         <div class="sidebar-header">
           <div class="logo">
-            <span class="logo-icon">✦</span>
+            <span class="logo-icon">md</span>
             <div>
               <h1>Roleplay IA</h1>
               <span class="subtitle">Local AI Studio</span>
@@ -33,22 +35,13 @@
         <div class="sidebar-content">
           <div class="section-title">CONFIGURACIÓN</div>
 
-          <!-- Selector de modelo -->
-          <div class="form-group">
-            <label for="model-select">Modelo de IA</label>
-
-            <select id="model-select">
-              <option value="">Cargando modelos...</option>
-            </select>
-          </div>
-
           <!-- Estado de conexión -->
           <div class="connection-status">
-            <span class="status-indicator" id="connection-indicator"></span>
+            <span class="status-indicator" id="connection-indicator-api"></span>
 
             <div>
-              <span class="status-title" id="connection-title">
-                Comprobando conexión
+              <span class="status-title" id="connection-API">
+                Comprobando conexión con la API
               </span>
 
               <span class="status-description" id="connection-description">
@@ -57,9 +50,34 @@
             </div>
           </div>
 
+          <div class="connection-status">
+            <span
+              class="status-indicator"
+              id="connection-indicator-confyui"
+            ></span>
+
+            <div>
+              <span class="status-title" id="connection-ConfyUI">
+                Comprobando conexión con ComfyUI
+              </span>
+
+              <span
+                class="status-description"
+                id="connection-ConfyUI-description"
+              >
+                Conectando con los servicios...
+              </span>
+            </div>
+          </div>
           <p>
             <a href="imagenDesdeTexto.html" class="active"
               >Generar imagen desde texto</a
+            >
+          </p>
+
+          <p>
+            <a href="modificarUnaImagenGenerada.html"
+              >Modificar una imagen generada</a
             >
           </p>
 
@@ -89,37 +107,60 @@
         <!-- Contenedor principal: Formulario a la izquierda, Imagen a la derecha -->
         <section class="workspace-grid">
           <div class="form-container">
+            <!-- Selector de modelo -->
+            <div class="form-group">
+              <label for="model-select">Modelo de IA</label>
+
+              <select id="model-select">
+                <option value="">Cargando modelos...</option>
+              </select>
+            </div>
+
             <form id="dataForm">
               <!-- Campos en cuadrícula de 3 por fila -->
               <div class="grid-inputs">
                 <div class="form-group">
                   <label for="modeloSelect">Control después de generar</label>
-                  <select id="modeloSelect" name="modelo" required>
-                    <option value="" disabled selected>
-                      -- Elige un modelo --
-                    </option>
-                    <option value="Fixed">Fixed</option>
-                    <option value="increment">increment</option>
-                    <option value="decrement">decrement</option>
-                    <option value="randomize">randomize</option>
+                  <select id="modeloSelect" name="modeloSelect" required>
+                    <option value="fixed" selected>Fixed</option>
+                    <option value="increment">Increment</option>
+                    <option value="decrement">Decrement</option>
+                    <option value="randomize">Randomize</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="sampler_name">Sampler</label>
+                  <select id="sampler_name" name="sampler_name" required>
+                    <option value="dpmpp_2m" selected>dpmpp_2m</option>
+                    <option value="euler">euler</option>
+                    <option value="euler_ancestral">euler_ancestral</option>
+                    <option value="dpmpp_2m_sde">dpmpp_2m_sde</option>
+                    <option value="dpmpp_sde">dpmpp_sde</option>
+                    <option value="ddim">ddim</option>
+                    <option value="uni_pc">uni_pc</option>
                   </select>
                 </div>
 
                 <div class="form-group">
                   <label for="programadorSelect">Programador</label>
-                  <select id="programadorSelect" name="programador" required>
-                    <option value="" disabled selected>
+                  <select
+                    id="programadorSelect"
+                    name="programadorSelect"
+                    required
+                  >
+                    <option value="" disabled>
                       -- Elige un programador --
                     </option>
                     <option value="simple">simple</option>
                     <option value="sgm_uniform">sgm_uniform</option>
-                    <option value="karras">karras</option>
+                    <option value="karras" selected>karras</option>
                     <option value="exponential">exponential</option>
                     <option value="ddim_uniform">ddim_uniform</option>
                     <option value="beta">beta</option>
                     <option value="normal">normal</option>
                     <option value="linear_quadratic">linear_quadratic</option>
-                    <option value="ki_optimal">ki_optimal</option>
+                    <option value="kl_optimal">kl_optimal</option>
                   </select>
                 </div>
 
@@ -140,10 +181,10 @@
                     type="number"
                     id="cfg"
                     name="cfg"
-                    step="0.01"
+                    step="0.1"
                     min="0"
-                    max="10"
-                    placeholder="0.75"
+                    max="100"
+                    value="7"
                     required
                   />
                 </div>
@@ -156,8 +197,8 @@
                     name="ruido"
                     step="0.01"
                     min="0"
-                    max="10"
-                    placeholder="0.75"
+                    max="1"
+                    value="1"
                     required
                   />
                 </div>
@@ -165,10 +206,13 @@
                 <div class="form-group">
                   <label for="Ancho">Resolución ancho (px):</label>
                   <input
-                    type="text"
+                    type="number"
                     id="Ancho"
                     name="Ancho"
-                    placeholder="1024"
+                    min="64"
+                    max="4096"
+                    step="8"
+                    value="1024"
                     required
                   />
                 </div>
@@ -176,10 +220,13 @@
                 <div class="form-group">
                   <label for="Alto">Resolución alto (px):</label>
                   <input
-                    type="text"
+                    type="number"
                     id="Alto"
                     name="Alto"
-                    placeholder="1024"
+                    min="64"
+                    max="4096"
+                    step="8"
+                    value="1024"
                     required
                   />
                 </div>
@@ -190,7 +237,10 @@
                     type="number"
                     id="Semilla"
                     name="Semilla"
-                    placeholder="123456789"
+                    min="0"
+                    step="1"
+                    value="123456789"
+                    required
                   />
                 </div>
 
@@ -200,22 +250,13 @@
                     type="number"
                     id="Pasos"
                     name="Pasos"
-                    placeholder="20"
+                    min="1"
+                    max="10000"
+                    step="1"
+                    value="25"
+                    required
                   />
                 </div>
-              </div>
-
-              <!-- Primer Textarea -->
-              <div class="form-group">
-                <label for="PromptNegativo"
-                  >Prompt Negativo / Restricciones:</label
-                >
-                <textarea
-                  id="PromptNegativo"
-                  name="PromptNegativo"
-                  rows="3"
-                  placeholder="Elementos que deseas evitar en la imagen..."
-                ></textarea>
               </div>
 
               <!-- Segundo Textarea -->
@@ -229,6 +270,19 @@
                   rows="4"
                   placeholder="Describe detalladamente la imagen que quieres generar..."
                   required
+                ></textarea>
+              </div>
+
+              <!-- Primer Textarea -->
+              <div class="form-group">
+                <label for="PromptNegativo"
+                  >Prompt Negativo / Restricciones:</label
+                >
+                <textarea
+                  id="PromptNegativo"
+                  name="PromptNegativo"
+                  rows="3"
+                  placeholder="Elementos que deseas evitar en la imagen..."
                 ></textarea>
               </div>
 
@@ -263,6 +317,7 @@
     </div>
 
     <!-- JavaScript principal -->
-    <script src="../assets/js/app.js"></script>
+    <script src="../assets/js/imagenDesdeTexto.js"></script>
+    <script src="../assets/js/connectionStatus.js"></script>
   </body>
 </html>
