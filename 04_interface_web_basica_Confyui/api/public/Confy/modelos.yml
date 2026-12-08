@@ -1,0 +1,16 @@
+info:
+  name: modelos
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: http://127.0.0.1:8082/api/comfyui/modelos
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

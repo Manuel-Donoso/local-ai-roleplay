@@ -1,0 +1,369 @@
+{
+  "60": {
+    "inputs": {
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "102:8",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Guardar imagen",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.48"
+    }
+  },
+  "78": {
+    "inputs": {
+      "image": "pruebas.jpg"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Cargar imagen",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.50"
+    }
+  },
+  "93": {
+    "inputs": {
+      "upscale_method": "lanczos",
+      "megapixels": 1,
+      "resolution_steps": 1,
+      "image": [
+        "78",
+        0
+      ]
+    },
+    "class_type": "ImageScaleToTotalPixels",
+    "_meta": {
+      "title": "Escalar imagen a total de píxeles",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.50"
+    }
+  },
+  "102:39": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Cargar VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.48"
+    }
+  },
+  "102:77": {
+    "inputs": {
+      "prompt": "",
+      "clip": [
+        "102:38",
+        0
+      ],
+      "vae": [
+        "102:39",
+        0
+      ],
+      "image": [
+        "78",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEdit",
+    "_meta": {
+      "title": "Codificación de texto para edición de Qwen Image",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.50"
+    }
+  },
+  "102:75": {
+    "inputs": {
+      "strength": 1,
+      "pre_cfg": false,
+      "model": [
+        "102:66",
+        0
+      ]
+    },
+    "class_type": "CFGNorm",
+    "_meta": {
+      "title": "Normalización CFG",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.50"
+    }
+  },
+  "102:66": {
+    "inputs": {
+      "shift": 3,
+      "sampling": "flow",
+      "model": [
+        "102:108",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "Muestreo de modelo AuraFlow",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.48"
+    }
+  },
+  "102:8": {
+    "inputs": {
+      "samples": [
+        "102:3",
+        0
+      ],
+      "vae": [
+        "102:39",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Decodificación VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.48"
+    }
+  },
+  "102:38": {
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Cargar CLIP",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.48"
+    }
+  },
+  "102:76": {
+    "inputs": {
+      "prompt": "Keep the man exactly as he appears in the original image.\nPreserve his face, hairstyle, beard, body proportions,\nclothing, pose and position.\n\nOnly replace the plain grey studio background with\na realistic abandoned post-apocalyptic city street.\nRuined buildings, old cars, overgrown weeds,\nbroken pavement and atmospheric sunlight.\n\nDo not change the man.\nDo not add objects to his body.\nDo not change his clothing.\nOnly edit the background.",
+      "clip": [
+        "102:38",
+        0
+      ],
+      "vae": [
+        "102:39",
+        0
+      ],
+      "image": [
+        "78",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEdit",
+    "_meta": {
+      "title": "Codificación de texto para edición de Qwen Image",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.50"
+    }
+  },
+  "102:88": {
+    "inputs": {
+      "pixels": [
+        "78",
+        0
+      ],
+      "vae": [
+        "102:39",
+        0
+      ]
+    },
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "Codificación VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.50"
+    }
+  },
+  "102:89": {
+    "inputs": {
+      "lora_name": "Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 1,
+      "model": [
+        "102:37",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Cargar LoRA",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.50"
+    }
+  },
+  "102:37": {
+    "inputs": {
+      "unet_name": "Qwen_Image_Edit-Q3_K_M.gguf"
+    },
+    "class_type": "UnetLoaderGGUF",
+    "_meta": {
+      "title": "Unet Loader (GGUF)",
+      "cnr_id": "ComfyUI-GGUF",
+      "ver": "6ea2651e7df66d7585f6ffee804b20e92fb38b8a"
+    }
+  },
+  "102:105": {
+    "inputs": {
+      "value": 1
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "CFG",
+      "cnr_id": "comfy-core",
+      "ver": "0.16.4"
+    }
+  },
+  "102:106": {
+    "inputs": {
+      "value": 20
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Steps",
+      "cnr_id": "comfy-core",
+      "ver": "0.16.4"
+    }
+  },
+  "102:103": {
+    "inputs": {
+      "value": 4
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Steps",
+      "cnr_id": "comfy-core",
+      "ver": "0.16.4"
+    }
+  },
+  "102:107": {
+    "inputs": {
+      "value": 2.5
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "CFG",
+      "cnr_id": "comfy-core",
+      "ver": "0.16.4"
+    }
+  },
+  "102:111": {
+    "inputs": {
+      "value": false
+    },
+    "class_type": "PrimitiveBoolean",
+    "_meta": {
+      "title": "Enable 4steps LoRA",
+      "cnr_id": "comfy-core",
+      "ver": "0.16.4"
+    }
+  },
+  "102:3": {
+    "inputs": {
+      "seed": 764757262268595,
+      "steps": [
+        "102:110",
+        0
+      ],
+      "cfg": [
+        "102:109",
+        0
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "102:75",
+        0
+      ],
+      "positive": [
+        "102:76",
+        0
+      ],
+      "negative": [
+        "102:77",
+        0
+      ],
+      "latent_image": [
+        "102:88",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler",
+      "cnr_id": "comfy-core",
+      "ver": "0.3.48"
+    }
+  },
+  "102:109": {
+    "inputs": {
+      "switch": [
+        "102:111",
+        0
+      ],
+      "on_false": [
+        "102:107",
+        0
+      ],
+      "on_true": [
+        "102:105",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (CFG)",
+      "cnr_id": "comfy-core",
+      "ver": "0.16.4"
+    }
+  },
+  "102:110": {
+    "inputs": {
+      "switch": [
+        "102:111",
+        0
+      ],
+      "on_false": [
+        "102:106",
+        0
+      ],
+      "on_true": [
+        "102:103",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (Steps)",
+      "cnr_id": "comfy-core",
+      "ver": "0.16.4"
+    }
+  },
+  "102:108": {
+    "inputs": {
+      "switch": [
+        "102:111",
+        0
+      ],
+      "on_false": [
+        "102:37",
+        0
+      ],
+      "on_true": [
+        "102:89",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (model)",
+      "cnr_id": "comfy-core",
+      "ver": "0.16.4"
+    }
+  }
+}

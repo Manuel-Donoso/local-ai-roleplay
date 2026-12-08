@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+
+    <!-- Adaptación a dispositivos móviles -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Roleplay IA- generación de imágenes</title>
+
+    <link rel="icon" href="data:," />
+
+    <!-- Hoja de estilos principal -->
+    <link rel="stylesheet" href="../assets/css/styles.css" />
+    <link rel="stylesheet" href="../assets/css/imagenDesdeTexto.css" />
+  </head>
+
+  <body>
+    <div class="app-container">
+      <!-- ================================================
+                BARRA LATERAL
+            ================================================= -->
+
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <span class="logo-icon">md</span>
+            <div>
+              <h1>Roleplay IA</h1>
+              <span class="subtitle">Local AI Studio</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-content">
+          <div class="section-title">CONFIGURACIÓN</div>
+
+          <!-- Estado de conexión -->
+          <div class="connection-status">
+            <span class="status-indicator" id="connection-indicator-api"></span>
+
+            <div>
+              <span class="status-title" id="connection-API">
+                Comprobando conexión con la API
+              </span>
+
+              <span class="status-description" id="connection-description">
+                Conectando con los servicios...
+              </span>
+            </div>
+          </div>
+
+          <div class="connection-status">
+            <span
+              class="status-indicator"
+              id="connection-indicator-confyui"
+            ></span>
+
+            <div>
+              <span class="status-title" id="connection-ConfyUI">
+                Comprobando conexión con ComfyUI
+              </span>
+
+              <span
+                class="status-description"
+                id="connection-ConfyUI-description"
+              >
+                Conectando con los servicios...
+              </span>
+            </div>
+          </div>
+          <p>
+            <a href="imagenDesdeTexto.html" class="active"
+              >Generar imagen desde texto</a
+            >
+          </p>
+
+          <p>
+            <a href="modificarUnaImagenGenerada.html"
+              >Modificar una imagen generada</a
+            >
+          </p>
+
+          <p>
+            <a href="unirDosAvatares.html">Unir dos avatares</a>
+          </p>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>Miniproyecto 04</span>
+          <span>Interfaz básica con ComfyUI</span>
+        </div>
+      </aside>
+
+      <!-- ================================================
+                CONTENIDO PRINCIPAL
+            ================================================= -->
+
+      <main class="main-content">
+        <!-- Cabecera -->
+        <header class="chat-header">
+          <div class="header-content">
+            <h2>Texto a imagen</h2>
+          </div>
+        </header>
+
+        <!-- Contenedor principal: Formulario a la izquierda, Imagen a la derecha -->
+        <section class="workspace-grid">
+          <div class="form-container">
+            <!-- Selector de modelo -->
+            <div class="form-group">
+              <label for="model-select">Modelo de IA</label>
+
+              <select id="model-select">
+                <option value="">Cargando modelos...</option>
+              </select>
+            </div>
+
+            <form id="dataForm">
+              <!-- Campos en cuadrícula de 3 por fila -->
+              <div class="grid-inputs">
+                <div class="form-group">
+                  <label for="modeloSelect">Control después de generar</label>
+                  <select id="modeloSelect" name="modeloSelect" required>
+                    <option value="fixed" selected>Fixed</option>
+                    <option value="increment">Increment</option>
+                    <option value="decrement">Decrement</option>
+                    <option value="randomize">Randomize</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="sampler_name">Sampler</label>
+                  <select id="sampler_name" name="sampler_name" required>
+                    <option value="dpmpp_2m" selected>dpmpp_2m</option>
+                    <option value="euler">euler</option>
+                    <option value="euler_ancestral">euler_ancestral</option>
+                    <option value="dpmpp_2m_sde">dpmpp_2m_sde</option>
+                    <option value="dpmpp_sde">dpmpp_sde</option>
+                    <option value="ddim">ddim</option>
+                    <option value="uni_pc">uni_pc</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="programadorSelect">Programador</label>
+                  <select
+                    id="programadorSelect"
+                    name="programadorSelect"
+                    required
+                  >
+                    <option value="" disabled>
+                      -- Elige un programador --
+                    </option>
+                    <option value="simple">simple</option>
+                    <option value="sgm_uniform">sgm_uniform</option>
+                    <option value="karras" selected>karras</option>
+                    <option value="exponential">exponential</option>
+                    <option value="ddim_uniform">ddim_uniform</option>
+                    <option value="beta">beta</option>
+                    <option value="normal">normal</option>
+                    <option value="linear_quadratic">linear_quadratic</option>
+                    <option value="kl_optimal">kl_optimal</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="NombreGuardar">Nombre del Proyecto:</label>
+                  <input
+                    type="text"
+                    id="NombreGuardar"
+                    name="NombreGuardar"
+                    placeholder="Ej. Diseño Producto"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="cfg">cfg</label>
+                  <input
+                    type="number"
+                    id="cfg"
+                    name="cfg"
+                    step="0.1"
+                    min="0"
+                    max="100"
+                    value="7"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="ruido">reducción de ruido</label>
+                  <input
+                    type="number"
+                    id="ruido"
+                    name="ruido"
+                    step="0.01"
+                    min="0"
+                    max="1"
+                    value="1"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Ancho">Resolución ancho (px):</label>
+                  <input
+                    type="number"
+                    id="Ancho"
+                    name="Ancho"
+                    min="64"
+                    max="4096"
+                    step="8"
+                    value="1024"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Alto">Resolución alto (px):</label>
+                  <input
+                    type="number"
+                    id="Alto"
+                    name="Alto"
+                    min="64"
+                    max="4096"
+                    step="8"
+                    value="1024"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Semilla">Semilla (Seed):</label>
+                  <input
+                    type="number"
+                    id="Semilla"
+                    name="Semilla"
+                    min="0"
+                    step="1"
+                    value="123456789"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Pasos">Pasos de Generación:</label>
+                  <input
+                    type="number"
+                    id="Pasos"
+                    name="Pasos"
+                    min="1"
+                    max="10000"
+                    step="1"
+                    value="25"
+                    required
+                  />
+                </div>
+              </div>
+
+              <!-- Segundo Textarea -->
+              <div class="form-group">
+                <label for="PromptPrincipal"
+                  >Prompt Principal (Descripción):</label
+                >
+                <textarea
+                  id="PromptPrincipal"
+                  name="PromptPrincipal"
+                  rows="4"
+                  placeholder="Describe detalladamente la imagen que quieres generar..."
+                  required
+                ></textarea>
+              </div>
+
+              <!-- Primer Textarea -->
+              <div class="form-group">
+                <label for="PromptNegativo"
+                  >Prompt Negativo / Restricciones:</label
+                >
+                <textarea
+                  id="PromptNegativo"
+                  name="PromptNegativo"
+                  rows="3"
+                  placeholder="Elementos que deseas evitar en la imagen..."
+                ></textarea>
+              </div>
+
+              <!-- Botón de envío -->
+              <div class="form-actions">
+                <button type="submit" class="btn-submit">Generar Imagen</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Sección de Previsualización de la Imagen (a la derecha) -->
+          <aside class="preview-panel">
+            <div class="preview-card">
+              <h3>Imagen Generada (Resultado)</h3>
+              <div class="image-box" id="generatedBox">
+                <img
+                  id="generatedPreview"
+                  src=""
+                  alt="Previsualización generada"
+                  class="hidden"
+                />
+                <span id="generatedPlaceholder" class="placeholder-text"
+                  >Esperando generación...</span
+                >
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <footer class="chat-input-container"></footer>
+      </main>
+    </div>
+
+    <!-- JavaScript principal -->
+    <script src="../assets/js/imagenDesdeTexto.js"></script>
+    <script src="../assets/js/connectionStatus.js"></script>
+  </body>
+</html>

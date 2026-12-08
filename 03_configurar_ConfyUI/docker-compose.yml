@@ -1,0 +1,76 @@
+services:
+  # ==================================================
+  # COMFYUI - GENERACIÓN DE IMÁGENES
+  # ==================================================
+  comfyui:
+    # Imagen de ComfyUI preparada para AMD ROCm.
+    image: yanwk/comfyui-boot:rocm
+
+    # Nombre fijo del contenedor.
+    container_name: roleplay-03-comfyui
+
+    # Reiniciar automáticamente si se detiene.
+    restart: unless-stopped
+
+    # Acceso local a la interfaz web.
+    ports:
+      - "127.0.0.1:8188:8188"
+
+    # Dispositivos de la GPU AMD.
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+
+    # Permisos de acceso a la GPU.
+    group_add:
+      - "44" # video
+      - "992" # render
+
+    # Configuración ROCm para RX 7800 XT.
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "11.0.0"
+      PYTORCH_ROCM_ARCH: "gfx1101"
+
+    # Permitir operaciones necesarias para ROCm.
+    security_opt:
+      - seccomp:unconfined
+
+    # Memoria compartida.
+    shm_size: "8gb"
+
+    # Almacenamiento persistente externo.
+    volumes:
+      # Modelos principales y componentes.
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/checkpoints:/root/ComfyUI/models/checkpoints
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/loras:/root/ComfyUI/models/loras
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/vae:/root/ComfyUI/models/vae
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/vae_approx:/root/ComfyUI/models/vae_approx
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/controlnet:/root/ComfyUI/models/controlnet
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/clip:/root/ComfyUI/models/clip
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/clip_vision:/root/ComfyUI/models/clip_vision
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/unet:/root/ComfyUI/models/unet
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/diffusion_models:/root/ComfyUI/models/diffusion_models
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/diffusers:/root/ComfyUI/models/diffusers
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/upscale_models:/root/ComfyUI/models/upscale_models
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/latent_upscale_models:/root/ComfyUI/models/latent_upscale_models
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/embeddings:/root/ComfyUI/models/embeddings
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/hypernetworks:/root/ComfyUI/models/hypernetworks
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/model_patches:/root/ComfyUI/models/model_patches
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/style_models:/root/ComfyUI/models/style_models
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/text_encoders:/root/ComfyUI/models/text_encoders
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/audio_encoders:/root/ComfyUI/models/audio_encoders
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/background_removal:/root/ComfyUI/models/background_removal
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/detection:/root/ComfyUI/models/detection
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/frame_interpolation:/root/ComfyUI/models/frame_interpolation
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/geometry_estimation:/root/ComfyUI/models/geometry_estimation
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/gligen:/root/ComfyUI/models/gligen
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/optical_flow:/root/ComfyUI/models/optical_flow
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/photomaker:/root/ComfyUI/models/photomaker
+
+      # Entrada y salida de imágenes.
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/input:/root/ComfyUI/input
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/output:/root/ComfyUI/output
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/temp:/root/ComfyUI/temp
+
+      # Extensiones personalizadas.
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/custom_nodes:/root/ComfyUI/custom_nodes
