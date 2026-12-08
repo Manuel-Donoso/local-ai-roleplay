@@ -130,6 +130,7 @@ services:
       - /mnt/DATOS_SSD/ModelosIA/ConfyUI/gligen:/root/ComfyUI/models/gligen
       - /mnt/DATOS_SSD/ModelosIA/ConfyUI/optical_flow:/root/ComfyUI/models/optical_flow
       - /mnt/DATOS_SSD/ModelosIA/ConfyUI/photomaker:/root/ComfyUI/models/photomaker
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/workflows/:/root/ComfyUI/user/default/workflows
 
       # Entrada y salida de imágenes.
       - /mnt/DATOS_SSD/ModelosIA/ConfyUI/input:/root/ComfyUI/input

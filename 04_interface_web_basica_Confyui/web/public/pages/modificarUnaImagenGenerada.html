@@ -105,15 +105,6 @@
         <!-- Contenedor principal: Formulario a la izquierda, Imagen a la derecha -->
         <section class="workspace-grid">
           <div class="form-container">
-            <!-- Selector de modelo -->
-            <div class="form-group">
-              <label for="model-select">Modelo de IA</label>
-
-              <select id="model-select">
-                <option value="">Cargando modelos...</option>
-              </select>
-            </div>
-
             <form id="dataForm">
               <!-- Subida de imagen base -->
               <div class="form-group">
@@ -138,113 +129,41 @@
               <!-- Campos en cuadrícula de 3 por fila -->
               <div class="grid-inputs">
                 <div class="form-group">
-                  <label for="modeloSelect">Control después de generar</label>
-                  <select id="modeloSelect" name="modeloSelect" required>
-                    <option value="fixed" selected>Fixed</option>
-                    <option value="increment">Increment</option>
-                    <option value="decrement">Decrement</option>
-                    <option value="randomize">Randomize</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label for="sampler_name">Sampler</label>
-                  <select id="sampler_name" name="sampler_name" required>
-                    <option value="dpmpp_2m" selected>dpmpp_2m</option>
-                    <option value="euler">euler</option>
-                    <option value="euler_ancestral">euler_ancestral</option>
-                    <option value="dpmpp_2m_sde">dpmpp_2m_sde</option>
-                    <option value="dpmpp_sde">dpmpp_sde</option>
-                    <option value="ddim">ddim</option>
-                    <option value="uni_pc">uni_pc</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label for="programadorSelect">Programador</label>
-                  <select
-                    id="programadorSelect"
-                    name="programadorSelect"
-                    required
-                  >
-                    <option value="" disabled>
-                      -- Elige un programador --
-                    </option>
-                    <option value="simple">simple</option>
-                    <option value="sgm_uniform">sgm_uniform</option>
-                    <option value="karras" selected>karras</option>
-                    <option value="exponential">exponential</option>
-                    <option value="ddim_uniform">ddim_uniform</option>
-                    <option value="beta">beta</option>
-                    <option value="normal">normal</option>
-                    <option value="linear_quadratic">linear_quadratic</option>
-                    <option value="kl_optimal">kl_optimal</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label for="NombreGuardar">Nombre del Proyecto:</label>
+                  <label for="NombreGuardar">Nombre del proyecto:</label>
                   <input
                     type="text"
                     id="NombreGuardar"
                     name="NombreGuardar"
                     placeholder="Ej. Diseño Producto"
+                    value="imagen_editada"
                     required
                   />
                 </div>
 
                 <div class="form-group">
-                  <label for="cfg">cfg</label>
+                  <label for="cfg">CFG normal:</label>
                   <input
                     type="number"
                     id="cfg"
                     name="cfg"
                     step="0.1"
                     min="0"
+                    max="20"
+                    value="2.5"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Pasos">Pasos normales:</label>
+                  <input
+                    type="number"
+                    id="Pasos"
+                    name="Pasos"
+                    min="1"
                     max="100"
-                    value="7"
-                    required
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label for="ruido">reducción de ruido</label>
-                  <input
-                    type="number"
-                    id="ruido"
-                    name="ruido"
-                    step="0.01"
-                    min="0"
-                    max="1"
-                    value="1"
-                    required
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label for="Ancho">Resolución ancho (px):</label>
-                  <input
-                    type="number"
-                    id="Ancho"
-                    name="Ancho"
-                    min="64"
-                    max="4096"
-                    step="8"
-                    value="1024"
-                    required
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label for="Alto">Resolución alto (px):</label>
-                  <input
-                    type="number"
-                    id="Alto"
-                    name="Alto"
-                    min="64"
-                    max="4096"
-                    step="8"
-                    value="1024"
+                    step="1"
+                    value="20"
                     required
                   />
                 </div>
@@ -263,17 +182,11 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="Pasos">Pasos de Generación:</label>
-                  <input
-                    type="number"
-                    id="Pasos"
-                    name="Pasos"
-                    min="1"
-                    max="10000"
-                    step="1"
-                    value="25"
-                    required
-                  />
+                  <label for="lightning">Modo Lightning:</label>
+                  <select id="lightning" name="lightning">
+                    <option value="false" selected>Desactivado</option>
+                    <option value="true">Activado (4 pasos)</option>
+                  </select>
                 </div>
               </div>
 
@@ -286,21 +199,8 @@
                   id="PromptPrincipal"
                   name="PromptPrincipal"
                   rows="4"
-                  placeholder="Describe detalladamente la imagen que quieres generar..."
+                  placeholder="Describe detalladamente los elementos que quieres cambiar..."
                   required
-                ></textarea>
-              </div>
-
-              <!-- Primer Textarea -->
-              <div class="form-group">
-                <label for="PromptNegativo"
-                  >Prompt Negativo / Restricciones:</label
-                >
-                <textarea
-                  id="PromptNegativo"
-                  name="PromptNegativo"
-                  rows="3"
-                  placeholder="Elementos que deseas evitar en la imagen..."
                 ></textarea>
               </div>
 
@@ -395,7 +295,7 @@
     </script>
 
     <!-- JavaScript principal -->
-    <script src="../assets/js/imagenDesdeTexto.js"></script>
+    <script src="../assets/js/cambiar_fondo.js"></script>
     <script src="../assets/js/connectionStatus.js"></script>
   </body>
 </html>
