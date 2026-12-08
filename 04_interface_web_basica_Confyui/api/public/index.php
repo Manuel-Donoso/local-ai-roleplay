@@ -22,6 +22,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once dirname(__DIR__) . '/src/ComfyUI.php';
 require_once dirname(__DIR__) . '/src/ImagenDesdeTexto.php';
 require_once dirname(__DIR__) . '/src/ModificarImagen.php';
+require_once dirname(__DIR__) . '/src/UnirFotos.php';
 
 // Obtener ruta y método HTTP.
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -283,6 +284,95 @@ if ($uri === '/api/comfyui/modificar') {
     exit;
 }
 
+
+/*
+|--------------------------------------------------------------------------
+| POST /api/comfyui/unir
+|--------------------------------------------------------------------------
+|
+| Recibe dos fotografías y los parámetros para unirlas.
+|
+| El navegador envía los datos mediante multipart/form-data.
+|
+*/
+
+if ($uri === '/api/comfyui/unir') {
+
+    // Esta ruta solamente admite POST.
+    if ($method !== 'POST') {
+        http_response_code(405);
+        header('Allow: POST');
+
+        echo json_encode([
+            'success' => false,
+            'message' => 'Método HTTP no permitido. Utiliza POST.'
+        ], JSON_UNESCAPED_UNICODE);
+
+        exit;
+    }
+
+    try {
+        // Comprobar que se han recibido las dos fotografías.
+        if (
+            !isset($_FILES['avatar1'])
+            || !isset($_FILES['avatar2'])
+        ) {
+            throw new InvalidArgumentException(
+                'Debes seleccionar las dos fotografías.'
+            );
+        }
+
+        // Crear el cliente de comunicación con ComfyUI.
+        $comfyUI = new ComfyUI();
+
+        // Crear el servicio de unión de fotografías.
+        $unidor = new UnirFotos($comfyUI);
+
+        // Validar, preparar y enviar el workflow.
+        $resultado = $unidor->generar(
+            $_POST,
+            $_FILES['avatar1'],
+            $_FILES['avatar2']
+        );
+
+        // ComfyUI ha aceptado el trabajo.
+        http_response_code(202);
+
+        echo json_encode(
+            $resultado,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+
+    } catch (InvalidArgumentException $exception) {
+
+        http_response_code(400);
+
+        echo json_encode([
+            'success' => false,
+            'message' => $exception->getMessage()
+        ], JSON_UNESCAPED_UNICODE);
+
+    } catch (RuntimeException $exception) {
+
+        http_response_code(502);
+
+        echo json_encode([
+            'success' => false,
+            'message' => $exception->getMessage()
+        ], JSON_UNESCAPED_UNICODE);
+
+    } catch (Throwable $exception) {
+
+        http_response_code(500);
+
+        echo json_encode([
+            'success' => false,
+            'message' => 'Se ha producido un error interno en la API.'
+        ], JSON_UNESCAPED_UNICODE);
+    }
+
+    exit;
+}
 
 
 /*
