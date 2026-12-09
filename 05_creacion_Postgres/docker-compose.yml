@@ -1,0 +1,58 @@
+# ============================================================
+# PROYECTO: Servidor Web de Roleplay
+# MINIPROYECTO 05: PostgreSQL
+#
+# SERVICIOS:
+#   1. PostgreSQL: servidor de base de datos.
+# ============================================================
+
+services:
+  # ----------------------------------------------------------
+  # SERVICIO 1: POSTGRESQL
+  # ----------------------------------------------------------
+  postgres:
+    # Imagen oficial de PostgreSQL.
+    image: postgres:18
+
+    # Nombre fijo del contenedor.
+    container_name: roleplay-05-postgres
+
+    # Reiniciar automáticamente si se detiene.
+    restart: unless-stopped
+
+    # Variables de configuración.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+      # Credenciales del usuario de aplicación.
+      APP_DB_USER: ${APP_DB_USER}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+
+    # Puerto de acceso desde el anfitrión.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+
+    volumes:
+      # Datos persistentes de PostgreSQL 18.
+      - postgres_data:/var/lib/postgresql
+
+      # Scripts de inicialización.
+      - ./init:/docker-entrypoint-initdb.d:ro
+
+    # Comprobar que PostgreSQL está preparado.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+# ============================================================
+# VOLÚMENES PERSISTENTES
+# ============================================================
+volumes:
+  postgres_data:

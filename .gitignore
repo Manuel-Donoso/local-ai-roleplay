@@ -13,9 +13,11 @@
 # Bases de datos y volúmenes locales
 postgres_data/
 pgdata/
+data/
 *.sql
 *.sqlite
 *.db
+!05_creacion_Postgres/init/*.sql
 
 # Modelos de IA (por si se copian por error dentro del repo)
 models/
