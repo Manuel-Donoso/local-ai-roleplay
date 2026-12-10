@@ -16,8 +16,22 @@
 // ENDPOINTS DE SALUD
 // ------------------------------------------------------------
 
+
+// ============================================================
+// HEALTH CHECK
+// ============================================================
 // Comprueba el funcionamiento de PHP y PostgreSQL.
 $router->get(
     '/api/health',
     [HealthController::class, 'check']
+);
+
+// ============================================================
+// PERSONAJES
+// ============================================================
+
+// Obtiene todos los personajes.
+$router->get(
+    '/api/personajes',
+    [PersonajeController::class, 'obtenerTodos']
 );
