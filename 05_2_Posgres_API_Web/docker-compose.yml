@@ -1,0 +1,129 @@
+# ============================================================
+# PROYECTO: Servidor Web de Roleplay
+# MINIPROYECTO 05.2: PostgreSQL + API Web
+#
+# SERVICIOS:
+#   1. PostgreSQL: servidor de base de datos.
+#   2. API: PHP
+#   3. Nginx: servidor web.
+# ============================================================
+
+services:
+  # ----------------------------------------------------------
+  # SERVICIO 1: POSTGRESQL
+  # ----------------------------------------------------------
+  postgres:
+    # Imagen oficial de PostgreSQL.
+    image: postgres:18
+
+    # Nombre fijo del contenedor.
+    container_name: roleplay-05-2-postgres
+
+    # Reiniciar automáticamente si se detiene.
+    restart: unless-stopped
+
+    # Variables de configuración.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+      # Credenciales del usuario de aplicación.
+      APP_DB_USER: ${APP_DB_USER}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+
+    # Puerto de acceso desde el anfitrión.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+
+    volumes:
+      # Datos persistentes de PostgreSQL 18.
+      - postgres_data_05_2:/var/lib/postgresql
+
+      # Scripts de inicialización.
+      - ./init:/docker-entrypoint-initdb.d:ro
+
+    # Comprobar que PostgreSQL está preparado.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    # ----------------------------------------------------------
+  # SERVICIO 2: API PHP
+  # ----------------------------------------------------------
+  api_php:
+    build:
+      # Directorio donde se encuentra el Dockerfile de PHP.
+      context: ./api
+
+    container_name: roleplay-05-2-api-php
+    restart: unless-stopped
+
+    environment:
+      # Configuración de conexión con PostgreSQL.
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB}
+      DB_USERNAME: ${APP_DB_USER}
+      DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      # Monta el código PHP para facilitar su desarrollo.
+      - ./api:/var/www/html
+
+    # Expone el puerto de Apache únicamente dentro de Docker.
+    expose:
+      - "80"
+
+    # Red privada compartida entre los tres servicios.
+    networks:
+      - roleplay_05_2_red
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ----------------------------------------------------------
+  # SERVICIO 3: SERVIDOR WEB NGINX
+  # ----------------------------------------------------------
+  web:
+    image: nginx:alpine
+    container_name: roleplay-05-2-web
+    restart: unless-stopped
+
+    ports:
+      # Puerto de acceso desde el navegador del anfitrión.
+      - "${WEB_PORT:-8082}:80"
+
+    volumes:
+      # Archivos públicos de la interfaz web.
+      - ./web/public:/usr/share/nginx/html:ro
+
+      # Configuración personalizada de Nginx.
+      - ./web/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+    depends_on:
+      # La API debe iniciarse antes que el servidor web.
+      - api_php
+
+    # Red privada compartida entre los tres servicios.
+    networks:
+      - roleplay_05_2_red
+
+# ============================================================
+# VOLÚMENES PERSISTENTES
+# ============================================================
+volumes:
+  postgres_data_05_2:
+
+# ------------------------------------------------------------
+# RED INTERNA
+# ------------------------------------------------------------
+networks:
+  roleplay_05_2_red:
+    name: roleplay_05_2_red
+    driver: bridge
