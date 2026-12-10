@@ -62,3 +62,31 @@ $router->delete(
     '/api/personajes/{id}', 
     [PersonajeController::class, 'eliminar']
 );
+
+// ============================================
+// MENSAJES - CONSULTAS JSONB
+// ============================================
+
+// GET buscar mensajes por emoción
+$router->get(
+    '/api/mensajes/buscar',
+    [MensajeController::class, 'buscarPorEmocion']
+);
+
+// GET obtener emociones sin repetir
+$router->get(
+    '/api/mensajes/emociones',
+    [MensajeController::class, 'obtenerEmociones']
+);
+
+// GET estadísticas de mensajes por emoción
+$router->get(
+    '/api/mensajes/emociones/estadisticas',
+    [MensajeController::class, 'obtenerEstadisticasEmociones']
+);
+
+// GET obtener emociones sin repetir
+$router->get(
+    '/api/mensajes/emociones',
+    [MensajeController::class, 'obtenerEmociones']
+);

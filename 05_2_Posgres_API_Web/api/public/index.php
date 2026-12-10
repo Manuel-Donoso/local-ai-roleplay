@@ -31,6 +31,11 @@ require_once __DIR__ . '/../src/Controllers/HealthController.php';
 require_once __DIR__ . '/../src/Models/Personaje.php';
 require_once __DIR__ . '/../src/Services/PersonajeService.php';
 require_once __DIR__ . '/../src/Controllers/PersonajeController.php';
+
+// Mensajes
+require_once __DIR__ . '/../src/Models/Mensaje.php';
+require_once __DIR__ . '/../src/Services/MensajeService.php';
+require_once __DIR__ . '/../src/Controllers/MensajeController.php';
 // ------------------------------------------------------------
 // CREACIÓN DEL ROUTER
 // ------------------------------------------------------------

@@ -1,0 +1,20 @@
+info:
+  name: buscar mensajes por emoción
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: http://localhost:8082/api/mensajes/buscar?emocion=alegría
+  params:
+    - name: emocion
+      value: alegría
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
