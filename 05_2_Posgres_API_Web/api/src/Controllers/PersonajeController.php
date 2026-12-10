@@ -57,4 +57,48 @@ class PersonajeController
             ], 500);
         }
     }
+
+
+    /**
+     * GET /api/personajes/{id}
+     *
+     * Devuelve un personaje concreto.
+     *
+     * @param int $id Identificador del personaje.
+     */
+    public function obtenerPorId(int $id): void
+    {
+        try {
+            // Solicitamos el personaje al servicio.
+            $personaje = $this->servicio->obtenerPorId($id);
+
+            // Si no existe, devolvemos un error 404.
+            if ($personaje === null) {
+                Respuesta::json([
+                    'success' => false,
+                    'message' => 'Personaje no encontrado'
+                ], 404);
+            }
+
+            // Devolvemos el personaje encontrado.
+            Respuesta::json([
+                'success' => true,
+                'datos' => $personaje
+            ]);
+
+        } catch (Throwable $error) {
+
+            // Registramos el error en los logs.
+            error_log(
+                'Error al obtener personaje: ' . $error->getMessage()
+            );
+
+            // No exponemos detalles internos.
+            Respuesta::json([
+                'success' => false,
+                'message' => 'Error al obtener el personaje'
+            ], 500);
+        }
+    }
+
 }

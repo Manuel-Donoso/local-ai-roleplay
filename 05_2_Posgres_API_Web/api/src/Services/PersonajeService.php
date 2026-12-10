@@ -36,4 +36,17 @@ class PersonajeService
     {
         return $this->personaje->obtenerTodos();
     }
+
+
+    /**
+     * Obtiene un personaje por su identificador.
+     *
+     * @param int $id Identificador del personaje.
+     * @return array|null Datos del personaje o null si no existe.
+     */
+    public function obtenerPorId(int $id): ?array
+    {
+        return $this->personaje->obtenerPorId($id);
+    }
+
 }

@@ -35,3 +35,10 @@ $router->get(
     '/api/personajes',
     [PersonajeController::class, 'obtenerTodos']
 );
+
+
+// Obtiene un personaje por su identificador.
+$router->get(
+    '/api/personajes/{id}',
+    [PersonajeController::class, 'obtenerPorId']
+);

@@ -55,4 +55,52 @@ class Personaje
         return $personajes;
     }
 
+
+
+    /**
+     * Obtiene un personaje por su identificador.
+     *
+     * @param int $id Identificador del personaje.
+     * @return array|null Datos del personaje o null si no existe.
+     */
+    public function obtenerPorId(int $id): ?array
+    {
+        // Obtenemos la conexión con PostgreSQL.
+        $conexion = Conexion::obtener();
+
+        // Preparamos una consulta parametrizada.
+        $consulta = $conexion->prepare(
+            'SELECT *
+             FROM personajes
+             WHERE id = :id'
+        );
+
+        // Ejecutamos la consulta con el identificador.
+        $consulta->execute([
+            'id' => $id
+        ]);
+
+        // Obtenemos el registro.
+        $personaje = $consulta->fetch();
+
+        // Si no existe, devolvemos null.
+        if ($personaje === false) {
+            return null;
+        }
+
+        // Convertimos el campo JSONB a una estructura PHP.
+        if (isset($personaje['datos_extra'])) {
+            $personaje['datos_extra'] = json_decode(
+                $personaje['datos_extra'],
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+        }
+
+        return $personaje;
+    }
+
+    
+
 }
