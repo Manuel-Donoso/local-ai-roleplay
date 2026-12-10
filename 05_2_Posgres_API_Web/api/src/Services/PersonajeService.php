@@ -49,4 +49,16 @@ class PersonajeService
         return $this->personaje->obtenerPorId($id);
     }
 
+
+    /**
+     * Crea un nuevo personaje.
+     *
+     * @param array $datos Datos recibidos para crear el personaje.
+     * @return array Datos del personaje creado.
+     */
+    public function crear(array $datos): array
+    {
+        return $this->personaje->crear($datos);
+    }
+
 }

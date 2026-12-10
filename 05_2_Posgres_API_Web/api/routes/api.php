@@ -42,3 +42,10 @@ $router->get(
     '/api/personajes/{id}',
     [PersonajeController::class, 'obtenerPorId']
 );
+
+
+// Crea un nuevo personaje.
+$router->post(
+    '/api/personajes',
+    [PersonajeController::class, 'crear']
+);

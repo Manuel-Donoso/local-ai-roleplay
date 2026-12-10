@@ -102,5 +102,71 @@ class Personaje
     }
 
     
+    /**
+     * Crea un nuevo personaje.
+     *
+     * @param array $datos Datos del personaje.
+     * @return array Datos del personaje creado.
+     */
+    public function crear(array $datos): array
+    {
+        // Obtenemos la conexión con PostgreSQL.
+        $conexion = Conexion::obtener();
+
+        // Convertimos los datos adicionales a JSON.
+        $datosExtra = json_encode(
+            $datos['datos_extra'] ?? [],
+            JSON_UNESCAPED_UNICODE |
+            JSON_UNESCAPED_SLASHES |
+            JSON_THROW_ON_ERROR
+        );
+
+        // Preparamos la consulta de inserción.
+        $consulta = $conexion->prepare(
+            'INSERT INTO personajes (
+                nombre,
+                edad,
+                ocupacion,
+                ciudad,
+                descripcion,
+                datos_extra,
+                activo
+            ) VALUES (
+                :nombre,
+                :edad,
+                :ocupacion,
+                :ciudad,
+                :descripcion,
+                CAST(:datos_extra AS jsonb),
+                :activo
+            )
+            RETURNING *'
+        );
+
+        // Ejecutamos la inserción.
+        $consulta->execute([
+            'nombre' => $datos['nombre'],
+            'edad' => $datos['edad'] ?? null,
+            'ocupacion' => $datos['ocupacion'] ?? null,
+            'ciudad' => $datos['ciudad'] ?? null,
+            'descripcion' => $datos['descripcion'] ?? null,
+            'datos_extra' => $datosExtra,
+            'activo' => ($datos['activo'] ?? true) ? 'true' : 'false'
+        ]);
+
+        // Recuperamos el registro creado.
+        $personaje = $consulta->fetch();
+
+        // Convertimos JSONB a una estructura PHP.
+        $personaje['datos_extra'] = json_decode(
+            $personaje['datos_extra'],
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        return $personaje;
+    }
+
 
 }

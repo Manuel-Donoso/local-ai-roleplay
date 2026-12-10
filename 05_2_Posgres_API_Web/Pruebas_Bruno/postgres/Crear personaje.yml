@@ -1,0 +1,36 @@
+info:
+  name: Crear personaje
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8082/api/personajes
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "Elena Torres",
+        "edad": 29,
+        "ocupacion": "Arquitecta",
+        "ciudad": "Barcelona",
+        "descripcion": "Apasionada por la arquitectura sostenible.",
+        "datos_extra": {
+          "gustos": ["arquitectura", "viajes", "lectura"],
+          "idiomas": ["español", "inglés"],
+          "habilidades": {
+            "diseño": 9,
+            "creatividad": 8
+          },
+          "personalidad": ["creativa", "metódica"]
+        },
+        "activo": true
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
