@@ -49,3 +49,16 @@ $router->post(
     '/api/personajes',
     [PersonajeController::class, 'crear']
 );
+
+
+// Actualiza un personaje por su identificador.
+$router->put(
+    '/api/personajes/{id}',
+    [PersonajeController::class, 'actualizar']
+);
+
+// DELETE eliminar personaje por ID
+$router->delete(
+    '/api/personajes/{id}', 
+    [PersonajeController::class, 'eliminar']
+);

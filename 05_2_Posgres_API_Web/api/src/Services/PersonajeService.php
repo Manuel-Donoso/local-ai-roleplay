@@ -61,4 +61,24 @@ class PersonajeService
         return $this->personaje->crear($datos);
     }
 
+
+    /**
+     * Actualiza un personaje existente.
+     *
+     * @param int $id Identificador del personaje.
+     * @param array $datos Datos que queremos actualizar.
+     * @return array|null Personaje actualizado o null si no existe.
+     */
+    public function actualizar(int $id, array $datos): ?array
+    {
+        return $this->personaje->actualizar($id, $datos);
+    }
+
+    /**
+     * Elimina un personaje por su ID.
+     */
+    public function eliminar(int $id): ?array
+    {
+        return $this->personaje->eliminar($id);
+    }
 }

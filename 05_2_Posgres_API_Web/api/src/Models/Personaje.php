@@ -169,4 +169,136 @@ class Personaje
     }
 
 
+    /**
+     * Actualiza un personaje existente.
+     *
+     * Solo modifica los campos recibidos.
+     *
+     * @param int $id Identificador del personaje.
+     * @param array $datos Datos que queremos actualizar.
+     * @return array|null Personaje actualizado o null si no existe.
+     */
+    public function actualizar(int $id, array $datos): ?array
+    {
+        // Obtenemos la conexión con PostgreSQL.
+        $conexion = Conexion::obtener();
+
+        // Campos que permitimos actualizar.
+        $camposPermitidos = [
+            'nombre',
+            'edad',
+            'ocupacion',
+            'ciudad',
+            'descripcion',
+            'datos_extra',
+            'activo'
+        ];
+
+        // Construimos las partes de la consulta SQL.
+        $actualizaciones = [];
+        $parametros = ['id' => $id];
+
+        foreach ($camposPermitidos as $campo) {
+
+            if (array_key_exists($campo, $datos)) {
+
+                // JSONB necesita una conversión específica.
+                if ($campo === 'datos_extra') {
+
+                    $actualizaciones[] = 'datos_extra = CAST(:datos_extra AS jsonb)';
+
+                    $parametros['datos_extra'] = json_encode(
+                        $datos['datos_extra'],
+                        JSON_UNESCAPED_UNICODE |
+                        JSON_UNESCAPED_SLASHES |
+                        JSON_THROW_ON_ERROR
+                    );
+
+                } else {
+
+                    $actualizaciones[] = "{$campo} = :{$campo}";
+
+                    $parametros[$campo] = $datos[$campo];
+                }
+            }
+        }
+
+        // Si no hay campos que actualizar, devolvemos el registro actual.
+        if (empty($actualizaciones)) {
+
+            $consulta = $conexion->prepare(
+                'SELECT * FROM personajes WHERE id = :id'
+            );
+
+            $consulta->execute(['id' => $id]);
+
+            $personaje = $consulta->fetch();
+
+        } else {
+
+            // Construimos la consulta UPDATE.
+            $sql = 'UPDATE personajes
+                    SET ' . implode(', ', $actualizaciones) . '
+                    WHERE id = :id
+                    RETURNING *';
+
+            $consulta = $conexion->prepare($sql);
+
+            $consulta->execute($parametros);
+
+            $personaje = $consulta->fetch();
+        }
+
+        // Si no existe el personaje.
+        if ($personaje === false) {
+            return null;
+        }
+
+        // Convertimos JSONB a una estructura PHP.
+        $personaje['datos_extra'] = json_decode(
+            $personaje['datos_extra'],
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        return $personaje;
+    }
+
+    /**
+ * Elimina un personaje por su ID.
+ *
+ * Devuelve el personaje eliminado o null si no existe.
+ */
+public function eliminar(int $id): ?array
+{
+    $conexion = Conexion::obtener();
+
+    $consulta = $conexion->prepare(
+        'DELETE FROM personajes
+         WHERE id = :id
+         RETURNING *'
+    );
+
+    $consulta->execute([
+        'id' => $id
+    ]);
+
+    $personaje = $consulta->fetch();
+
+    // Si no existe el personaje, devolvemos null.
+    if (!$personaje) {
+        return null;
+    }
+
+    // Convertimos el campo JSONB a una estructura PHP.
+    $personaje['datos_extra'] = json_decode(
+        $personaje['datos_extra'],
+        true,
+        512,
+        JSON_THROW_ON_ERROR
+    );
+
+    return $personaje;
+}
 }

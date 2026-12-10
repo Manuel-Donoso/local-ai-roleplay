@@ -1,0 +1,32 @@
+info:
+  name: Actualizar personaje
+  type: http
+  seq: 1
+
+http:
+  method: PUT
+  url: http://localhost:8082/api/personajes/5
+  body:
+    type: json
+    data: |-
+      {
+        "ciudad": "Granada",
+        "ocupacion": "Arquitecta especializada en sostenibilidad",
+        "datos_extra": {
+          "gustos": ["arquitectura", "naturaleza", "viajes"],
+          "idiomas": ["español", "inglés", "francés"],
+          "habilidades": {
+            "diseño": 10,
+            "creatividad": 9
+          },
+          "personalidad": ["creativa", "metódica", "curiosa"]
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -240,4 +240,243 @@ class PersonajeController
         }
     }
 
+
+    /**
+     * PUT /api/personajes/{id}
+     *
+     * Actualiza un personaje existente.
+     *
+     * @param int $id Identificador del personaje.
+     */
+    public function actualizar(int $id): void
+    {
+        try {
+            // Leemos el cuerpo de la petición.
+            $contenido = file_get_contents('php://input');
+
+            // Decodificamos el JSON recibido.
+            $datos = json_decode(
+                $contenido,
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+            // Comprobamos que hemos recibido un objeto JSON.
+            if (!is_array($datos) || array_is_list($datos)) {
+                Respuesta::json([
+                    'success' => false,
+                    'message' => 'El cuerpo debe ser un objeto JSON'
+                ], 400);
+            }
+
+            // Campos que se pueden modificar.
+            $camposPermitidos = [
+                'nombre',
+                'edad',
+                'ocupacion',
+                'ciudad',
+                'descripcion',
+                'datos_extra',
+                'activo'
+            ];
+
+            // Rechazamos campos no permitidos.
+            $camposRecibidos = array_keys($datos);
+            $camposNoPermitidos = array_diff(
+                $camposRecibidos,
+                $camposPermitidos
+            );
+
+            if (!empty($camposNoPermitidos)) {
+                Respuesta::json([
+                    'success' => false,
+                    'message' => 'Se han enviado campos no modificables',
+                    'campos' => array_values($camposNoPermitidos)
+                ], 422);
+            }
+
+            // Comprobamos que se ha enviado algún campo.
+            if (empty($datos)) {
+                Respuesta::json([
+                    'success' => false,
+                    'message' => 'Debes enviar al menos un campo para actualizar'
+                ], 422);
+            }
+
+            // Validamos el nombre si se ha enviado.
+            if (array_key_exists('nombre', $datos)) {
+
+                if (
+                    !is_string($datos['nombre']) ||
+                    trim($datos['nombre']) === '' ||
+                    mb_strlen(trim($datos['nombre'])) > 100
+                ) {
+                    Respuesta::json([
+                        'success' => false,
+                        'message' => 'El nombre debe contener entre 1 y 100 caracteres'
+                    ], 422);
+                }
+
+                $datos['nombre'] = trim($datos['nombre']);
+            }
+
+            // Validamos la edad.
+            if (array_key_exists('edad', $datos)) {
+
+                if (
+                    $datos['edad'] !== null &&
+                    (
+                        !is_int($datos['edad']) ||
+                        $datos['edad'] < 0 ||
+                        $datos['edad'] > 32767
+                    )
+                ) {
+                    Respuesta::json([
+                        'success' => false,
+                        'message' => 'La edad debe ser null o un entero entre 0 y 32767'
+                    ], 422);
+                }
+            }
+
+            // Validamos datos_extra.
+            if (
+                array_key_exists('datos_extra', $datos) &&
+                !is_array($datos['datos_extra'])
+            ) {
+                Respuesta::json([
+                    'success' => false,
+                    'message' => 'datos_extra debe ser un objeto o array JSON'
+                ], 422);
+            }
+
+            // Validamos activo.
+            if (
+                array_key_exists('activo', $datos) &&
+                !is_bool($datos['activo'])
+            ) {
+                Respuesta::json([
+                    'success' => false,
+                    'message' => 'activo debe ser un valor booleano'
+                ], 422);
+            }
+
+            // Validamos los campos de texto opcionales.
+            $camposTexto = [
+                'ocupacion' => 120,
+                'ciudad' => 100,
+                'descripcion' => null
+            ];
+
+            foreach ($camposTexto as $campo => $longitudMaxima) {
+
+                if (
+                    array_key_exists($campo, $datos) &&
+                    $datos[$campo] !== null &&
+                    !is_string($datos[$campo])
+                ) {
+                    Respuesta::json([
+                        'success' => false,
+                        'message' => "{$campo} debe ser texto o null"
+                    ], 422);
+                }
+
+                if (
+                    $longitudMaxima !== null &&
+                    isset($datos[$campo]) &&
+                    mb_strlen($datos[$campo]) > $longitudMaxima
+                ) {
+                    Respuesta::json([
+                        'success' => false,
+                        'message' => "{$campo} supera la longitud permitida"
+                    ], 422);
+                }
+            }
+
+            // Solicitamos la actualización al servicio.
+            $personaje = $this->servicio->actualizar($id, $datos);
+
+            // Si no existe, devolvemos 404.
+            if ($personaje === null) {
+                Respuesta::json([
+                    'success' => false,
+                    'message' => 'Personaje no encontrado'
+                ], 404);
+            }
+
+            // Devolvemos el personaje actualizado.
+            Respuesta::json([
+                'success' => true,
+                'message' => 'Personaje actualizado correctamente',
+                'datos' => $personaje
+            ]);
+
+        } catch (JsonException $error) {
+
+            Respuesta::json([
+                'success' => false,
+                'message' => 'El cuerpo de la petición contiene JSON no válido'
+            ], 400);
+
+        } catch (PDOException $error) {
+
+            error_log(
+                'Error al actualizar personaje: ' . $error->getMessage()
+            );
+
+            // Nombre duplicado.
+            if ($error->getCode() === '23505') {
+                Respuesta::json([
+                    'success' => false,
+                    'message' => 'Ya existe un personaje con ese nombre'
+                ], 409);
+            }
+
+            Respuesta::json([
+                'success' => false,
+                'message' => 'Error al actualizar el personaje'
+            ], 500);
+
+        } catch (Throwable $error) {
+
+            error_log(
+                'Error al actualizar personaje: ' . $error->getMessage()
+            );
+
+            Respuesta::json([
+                'success' => false,
+                'message' => 'Error interno al actualizar el personaje'
+            ], 500);
+        }
+    }
+
+    /**
+ * Elimina un personaje por su ID.
+ */
+public function eliminar(int $id): void
+{
+    try {
+        $personaje = $this->servicio->eliminar($id);
+
+        if ($personaje === null) {
+            Respuesta::json([
+                'success' => false,
+                'message' => 'Personaje no encontrado'
+            ], 404);
+        }
+
+        Respuesta::json([
+            'success' => true,
+            'message' => 'Personaje eliminado correctamente',
+            'datos' => $personaje
+        ]);
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+
+        Respuesta::json([
+            'success' => false,
+            'message' => 'Error al eliminar el personaje'
+        ], 500);
+    }
+}
 }
