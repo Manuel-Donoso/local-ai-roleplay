@@ -1,13 +1,146 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Document</title>
-    <link rel="stylesheet" href="./assets/css/styles.css" />
-    <script src="/assets/js/index.js" defer></script>
+    <title>Panel de pruebas API - Roleplay</title>
+    <link rel="stylesheet" href="assets/css/styles.css" />
+    <script src="assets/js/index.js" defer></script>
   </head>
   <body>
-    <h1>Página de Inicio</h1>
+    <header class="cabecera">
+      <div class="contenedor">
+        <h1>Panel de pruebas API</h1>
+        <p>PostgreSQL · PHP · Docker · JSONB</p>
+      </div>
+    </header>
+
+    <main class="contenedor">
+      <section class="panel estado-panel">
+        <div>
+          <h2>Estado del sistema</h2>
+          <p id="estadoTexto">Comprobando conexión...</p>
+        </div>
+        <button id="btnHealth" class="btn btn-secundario">
+          Comprobar conexión
+        </button>
+      </section>
+
+      <section class="panel">
+        <h2>Personajes</h2>
+
+        <div class="acciones">
+          <button id="btnListar" class="btn">Listar personajes</button>
+        </div>
+
+        <div class="formulario">
+          <h3>Consultar personaje por ID</h3>
+          <div class="campo-inline">
+            <input
+              type="number"
+              id="personajeId"
+              min="1"
+              placeholder="ID del personaje"
+            />
+            <button id="btnConsultar" class="btn">Consultar</button>
+            <button id="btnEliminar" class="btn btn-peligro">Eliminar</button>
+          </div>
+        </div>
+
+        <div class="formulario">
+          <h3>Crear o modificar personaje</h3>
+
+          <form id="formPersonaje">
+            <div class="rejilla">
+              <label>
+                Nombre *
+                <input type="text" id="nombre" required maxlength="100" />
+              </label>
+
+              <label>
+                Edad
+                <input type="number" id="edad" min="0" />
+              </label>
+
+              <label>
+                Ocupación
+                <input type="text" id="ocupacion" />
+              </label>
+
+              <label>
+                Ciudad
+                <input type="text" id="ciudad" />
+              </label>
+            </div>
+
+            <label>
+              Descripción
+              <textarea id="descripcion" rows="3"></textarea>
+            </label>
+
+            <label>
+              Datos extra (JSON)
+              <textarea id="datosExtra" rows="3">{}</textarea>
+            </label>
+
+            <label class="checkbox">
+              <input type="checkbox" id="activo" checked />
+              Personaje activo
+            </label>
+
+            <div class="acciones">
+              <button type="submit" id="btnCrear" class="btn">
+                Crear personaje
+              </button>
+              <button
+                type="button"
+                id="btnActualizar"
+                class="btn btn-secundario"
+              >
+                Actualizar personaje
+              </button>
+              <button type="reset" class="btn btn-neutro">
+                Limpiar formulario
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Mensajes y emociones (JSONB)</h2>
+
+        <div class="formulario">
+          <h3>Buscar mensajes por emoción</h3>
+          <div class="campo-inline">
+            <input type="text" id="emocionBuscar" placeholder="Ej. alegría" />
+            <button id="btnBuscarEmocion" class="btn">Buscar</button>
+          </div>
+        </div>
+
+        <div class="acciones">
+          <button id="btnEmociones" class="btn">Obtener emociones</button>
+          <button id="btnEstadisticas" class="btn">
+            Estadísticas de emociones
+          </button>
+        </div>
+      </section>
+
+      <section class="panel resultados-panel">
+        <div class="resultado-cabecera">
+          <h2>Respuesta de la API</h2>
+          <button id="btnLimpiarResultado" class="btn btn-neutro">
+            Limpiar
+          </button>
+        </div>
+        <pre id="resultado">
+Aquí aparecerán las respuestas de los endpoints.</pre
+        >
+      </section>
+    </main>
+
+    <footer>
+      <p>Proyecto 05_2 · API PHP y PostgreSQL</p>
+    </footer>
   </body>
 </html>
