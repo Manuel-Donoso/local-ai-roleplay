@@ -1,0 +1,23 @@
+<?php
+
+/**
+ * ============================================================
+ * MINIPROYECTO 05.2 - RUTAS DE LA API
+ * ============================================================
+ *
+ * Aquí registramos todos los endpoints disponibles.
+ *
+ * No implementamos la lógica de los endpoints aquí.
+ * Esa responsabilidad corresponde a los controladores.
+ * @var Router $router
+ */
+
+// ------------------------------------------------------------
+// ENDPOINTS DE SALUD
+// ------------------------------------------------------------
+
+// Comprueba el funcionamiento de PHP y PostgreSQL.
+$router->get(
+    '/api/health',
+    [HealthController::class, 'check']
+);

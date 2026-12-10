@@ -52,8 +52,10 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-
-    # ----------------------------------------------------------
+    # Red privada compartida entre los tres servicios.
+    networks:
+      - roleplay_05_2_red
+  # ----------------------------------------------------------
   # SERVICIO 2: API PHP
   # ----------------------------------------------------------
   api_php:

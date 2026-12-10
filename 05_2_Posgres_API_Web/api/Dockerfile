@@ -13,27 +13,63 @@ FROM php:8.4-apache
 # Directorio raíz donde Apache servirá nuestra API.
 WORKDIR /var/www/html
 
+
+
 # ------------------------------------------------------------
-# EXTENSIONES PHP
+# EXTENSIONES PHP Y CONTROLADORES DE BASES DE DATOS
 # ------------------------------------------------------------
 
-# Instalamos extensiones necesarias para el desarrollo.
+# Instalamos las dependencias del sistema necesarias.
 #
-# curl:
-# Permite realizar peticiones HTTP a Ollama.
+# libcurl4-openssl-dev:
+# Permite utilizar cURL desde PHP.
 #
-# mbstring:
-# Facilita el tratamiento de cadenas y texto UTF-8.
+# libonig-dev:
+# Dependencia de mbstring para trabajar con cadenas UTF-8.
 #
-# ------------------------------------------------------------
-
+# libpq-dev:
+# Bibliotecas necesarias para PostgreSQL.
+#
+# libmariadb-dev:
+# Bibliotecas necesarias para compilar pdo_mysql.
+#
+# libsqlite3-dev:
+# Bibliotecas necesarias para SQLite.
+#
 RUN apt-get update && apt-get install -y \
     libcurl4-openssl-dev \
     libonig-dev \
+    libpq-dev \
+    libmariadb-dev \
+    libsqlite3-dev \
     && docker-php-ext-install \
     mbstring \
+    pdo_pgsql \
+    pdo_mysql \
+    pdo_sqlite \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
+
+# ------------------------------------------------------------
+# CONTROLADORES PDO DISPONIBLES
+# ------------------------------------------------------------
+#
+# PostgreSQL:
+# pdo_pgsql
+# DSN: pgsql:host=localhost;port=5432;dbname=mi_base
+#
+# MariaDB / MySQL:
+# pdo_mysql
+# DSN: mysql:host=localhost;port=3306;dbname=mi_base
+#
+# SQLite:
+# pdo_sqlite
+# DSN: sqlite:/ruta/mi_base.sqlite
+#
+# Los tres controladores pueden convivir en la misma imagen.
+# Cada aplicación utilizará únicamente el que necesite.
+#
 
 # ------------------------------------------------------------
 # CONFIGURACIÓN DE APACHE
