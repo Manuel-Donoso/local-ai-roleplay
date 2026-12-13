@@ -1,0 +1,87 @@
+# ============================================================
+# PROYECTO: Servidor Web de Roleplay
+# MINIPROYECTO: 01 - Conectarse con Ollama
+# DESCRIPCIÓN: Despliegue del servidor Ollama con soporte ROCm
+# ============================================================
+
+# Definición de los servicios que compondrán este proyecto.
+services:
+  # ----------------------------------------------------------
+  # SERVICIO: OLLAMA
+  # ----------------------------------------------------------
+  # Servidor encargado de ejecutar los modelos de lenguaje (LLM).
+  # Utilizaremos su API HTTP para comunicarnos con los modelos.
+  ollama:
+    # Imagen oficial de Ollama preparada para utilizar GPU AMD
+    # mediante ROCm.
+    image: ollama/ollama:rocm
+
+    # Nombre identificativo del contenedor.
+    # Facilita su administración y ejecución de comandos.
+    container_name: roleplay-ollama
+
+    # Reinicia automáticamente el contenedor si se detiene.
+    # No lo reinicia cuando se detiene manualmente.
+    restart: unless-stopped
+
+    # --------------------------------------------------------
+    # PUERTOS
+    # --------------------------------------------------------
+    # Puerto del equipo anfitrión:puerto del contenedor.
+    # 127.0.0.1 limita el acceso a la máquina local.
+    # La variable OLLAMA_PORT se define en el archivo .env.
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+
+    # --------------------------------------------------------
+    # VARIABLES DE ENTORNO
+    # --------------------------------------------------------
+    environment:
+      # Dirección en la que Ollama escuchará las peticiones.
+      # 0.0.0.0 permite recibir conexiones desde otros
+      # contenedores de la red Docker.
+      - OLLAMA_HOST=0.0.0.0:11434
+
+    # --------------------------------------------------------
+    # VOLÚMENES
+    # --------------------------------------------------------
+    volumes:
+      # Directorio externo del equipo anfitrión:
+      # almacena los modelos y datos de Ollama.
+      #
+      # No se guardan modelos dentro del repositorio.
+      # La ruta se configura mediante OLLAMA_DATA_PATH
+      # en el archivo .env.
+      #
+      # Ruta anfitrión -> ruta dentro del contenedor.
+      - ${OLLAMA_DATA_PATH}:/root/.ollama
+
+    # --------------------------------------------------------
+    # ACCESO A LA GPU AMD
+    # --------------------------------------------------------
+    devices:
+      # Dispositivo necesario para la comunicación
+      # con el controlador HSA/ROCm.
+      - /dev/kfd:/dev/kfd
+
+      # Dispositivos gráficos de AMD.
+      # Permite acceder a la tarjeta gráfica.
+      - /dev/dri:/dev/dri
+
+    # --------------------------------------------------------
+    # PERMISOS DE DISPOSITIVOS
+    # --------------------------------------------------------
+    # Grupos del sistema anfitrión necesarios para acceder a la GPU.
+    # Utilizamos identificadores numéricos (GID) para evitar
+    # problemas de resolución de nombres dentro del contenedor.
+    group_add:
+      - "44" # video
+      - "992" # render
+
+    # --------------------------------------------------------
+    # SEGURIDAD
+    # --------------------------------------------------------
+    security_opt:
+      # Ajusta el perfil seccomp del contenedor.
+      # Puede ser necesario para determinadas operaciones ROCm.
+      - seccomp=unconfined

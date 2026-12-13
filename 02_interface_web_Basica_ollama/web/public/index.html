@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+
+    <!-- Adaptación a dispositivos móviles -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Roleplay IA - Chat</title>
+
+    <!-- Hoja de estilos principal -->
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+
+  <body>
+    <div class="app-container">
+      <!-- ================================================
+             BARRA LATERAL
+        ================================================= -->
+
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <span class="logo-icon">✦</span>
+            <div>
+              <h1>Roleplay IA</h1>
+              <span class="subtitle">Local AI Studio</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-content">
+          <div class="section-title">CONFIGURACIÓN</div>
+
+          <!-- Selector de modelo -->
+          <div class="form-group">
+            <label for="model-select">Modelo de IA</label>
+
+            <select id="model-select">
+              <option value="">Cargando modelos...</option>
+            </select>
+          </div>
+
+          <!-- Estado de conexión -->
+          <div class="connection-status">
+            <span class="status-indicator" id="connection-indicator"></span>
+
+            <div>
+              <span class="status-title" id="connection-title">
+                Comprobando conexión
+              </span>
+
+              <span class="status-description" id="connection-description">
+                Conectando con Ollama...
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>Miniproyecto 02</span>
+          <span>Interfaz básica con Ollama</span>
+        </div>
+      </aside>
+
+      <!-- ================================================
+             CONTENIDO PRINCIPAL
+        ================================================= -->
+
+      <main class="main-content">
+        <!-- Cabecera -->
+        <header class="chat-header">
+          <div>
+            <h2>Conversación</h2>
+            <p>Interactúa con tus modelos de inteligencia artificial.</p>
+          </div>
+
+          <button id="clear-chat" class="secondary-button" type="button">
+            <span>↻</span>
+            Nueva conversación
+          </button>
+        </header>
+
+        <!-- ============================================
+                 ÁREA DE MENSAJES
+            ============================================= -->
+
+        <section class="chat-area" id="chat-messages">
+          <!-- Mensaje inicial -->
+          <div class="welcome-message" id="welcome-message">
+            <div class="welcome-icon">✦</div>
+
+            <h2>¿En qué podemos ayudarte?</h2>
+
+            <p>
+              Selecciona un modelo y comienza una conversación. Tus mensajes se
+              procesarán localmente mediante Ollama.
+            </p>
+          </div>
+        </section>
+
+        <!-- ============================================
+                 ZONA DE ESCRITURA
+            ============================================= -->
+
+        <footer class="chat-input-container">
+          <form id="chat-form" class="chat-form">
+            <textarea
+              id="message-input"
+              placeholder="Escribe tu mensaje..."
+              rows="1"
+              required
+            ></textarea>
+
+            <button
+              id="send-button"
+              type="submit"
+              disabled
+              aria-label="Enviar mensaje"
+            >
+              ↑
+            </button>
+          </form>
+
+          <p class="input-disclaimer">
+            La IA puede cometer errores. Comprueba la información importante.
+          </p>
+        </footer>
+      </main>
+    </div>
+
+    <!-- JavaScript principal -->
+    <script src="js/app.js"></script>
+  </body>
+</html>

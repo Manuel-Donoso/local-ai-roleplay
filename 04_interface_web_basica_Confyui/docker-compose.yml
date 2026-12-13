@@ -1,0 +1,151 @@
+# ============================================================
+# PROYECTO: Servidor Web de Roleplay
+# MINIPROYECTO: 04 - Interfaz Web Básica con ConfyUI
+#
+# SERVICIOS:
+#   1. API PHP: intermediario entre la web y ComfyUI.
+#   2. Web: servidor Nginx para HTML, CSS y JavaScript.
+#   3. ComfyUI: generación de imágenes con IA.
+# ============================================================
+
+services:
+  # ----------------------------------------------------------
+  # SERVICIO 1: API PHP
+  # ----------------------------------------------------------
+  api_php:
+    build:
+      # Directorio donde se encuentra el Dockerfile de PHP.
+      context: ./api
+
+    container_name: roleplay-04-api-php
+    restart: unless-stopped
+
+    volumes:
+      # Monta el código PHP para facilitar su desarrollo.
+      - ./api:/var/www/html
+
+      # Monta el código PHP para facilitar su desarrollo.
+      - ./api:/var/www/html
+
+      # Monta los workflows de ComfyUI en modo solo lectura.
+      - ./workflows:/var/www/workflows:ro
+
+      # Expone el puerto de Apache únicamente dentro de Docker.
+    expose:
+      - "80"
+
+    networks:
+      - roleplay_04_red
+
+  # ----------------------------------------------------------
+  # SERVICIO 2: SERVIDOR WEB NGINX
+  # ----------------------------------------------------------
+  web:
+    image: nginx:alpine
+    container_name: roleplay-04-web
+    restart: unless-stopped
+
+    ports:
+      # Puerto de acceso desde el navegador del anfitrión.
+      - "${WEB_PORT:-8082}:80"
+
+    volumes:
+      # Archivos públicos de la interfaz web.
+      - ./web/public:/usr/share/nginx/html:ro
+
+      # Configuración personalizada de Nginx.
+      - ./web/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+    depends_on:
+      # La API debe iniciarse antes que el servidor web.
+      - api_php
+
+    networks:
+      - roleplay_04_red
+
+  # ==================================================
+  # SERVICIO 3: COMFYUI - GENERACIÓN DE IMÁGENES
+  # ==================================================
+  comfyui:
+    # Imagen de ComfyUI preparada para AMD ROCm.
+    image: yanwk/comfyui-boot:rocm
+
+    # Nombre fijo del contenedor.
+    container_name: roleplay-04-comfyui
+
+    # Reiniciar automáticamente si se detiene.
+    restart: unless-stopped
+
+    # Acceso local a la interfaz web.
+    ports:
+      - "${COMFYUI_PORT:-8188}:8188"
+
+    # Dispositivos de la GPU AMD.
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+
+    # Permisos de acceso a la GPU.
+    group_add:
+      - "44" # video
+      - "992" # render
+
+    # Configuración ROCm para RX 7800 XT.
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: "11.0.0"
+      PYTORCH_ROCM_ARCH: "gfx1101"
+
+    # Permitir operaciones necesarias para ROCm.
+    security_opt:
+      - seccomp:unconfined
+
+    # Memoria compartida.
+    shm_size: "8gb"
+
+    # Almacenamiento persistente externo.
+    volumes:
+      # Modelos principales y componentes.
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/checkpoints:/root/ComfyUI/models/checkpoints
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/loras:/root/ComfyUI/models/loras
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/vae:/root/ComfyUI/models/vae
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/vae_approx:/root/ComfyUI/models/vae_approx
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/controlnet:/root/ComfyUI/models/controlnet
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/clip:/root/ComfyUI/models/clip
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/clip_vision:/root/ComfyUI/models/clip_vision
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/unet:/root/ComfyUI/models/unet
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/diffusion_models:/root/ComfyUI/models/diffusion_models
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/diffusers:/root/ComfyUI/models/diffusers
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/upscale_models:/root/ComfyUI/models/upscale_models
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/latent_upscale_models:/root/ComfyUI/models/latent_upscale_models
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/embeddings:/root/ComfyUI/models/embeddings
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/hypernetworks:/root/ComfyUI/models/hypernetworks
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/model_patches:/root/ComfyUI/models/model_patches
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/style_models:/root/ComfyUI/models/style_models
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/text_encoders:/root/ComfyUI/models/text_encoders
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/audio_encoders:/root/ComfyUI/models/audio_encoders
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/background_removal:/root/ComfyUI/models/background_removal
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/detection:/root/ComfyUI/models/detection
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/frame_interpolation:/root/ComfyUI/models/frame_interpolation
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/geometry_estimation:/root/ComfyUI/models/geometry_estimation
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/gligen:/root/ComfyUI/models/gligen
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/optical_flow:/root/ComfyUI/models/optical_flow
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/photomaker:/root/ComfyUI/models/photomaker
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/workflows/:/root/ComfyUI/user/default/workflows
+
+      # Entrada y salida de imágenes.
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/input:/root/ComfyUI/input
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/output:/root/ComfyUI/output
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/temp:/root/ComfyUI/temp
+
+      # Extensiones personalizadas.
+      - /mnt/DATOS_SSD/ModelosIA/ConfyUI/custom_nodes:/root/ComfyUI/custom_nodes
+
+    networks:
+      - roleplay_04_red
+# ------------------------------------------------------------
+# RED INTERNA
+# ------------------------------------------------------------
+networks:
+  roleplay_04_red:
+    name: roleplay_04_red
+    driver: bridge

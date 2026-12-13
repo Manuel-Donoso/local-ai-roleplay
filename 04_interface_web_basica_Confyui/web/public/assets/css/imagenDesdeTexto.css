@@ -1,0 +1,278 @@
+.layout-container {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Barra Lateral */
+.sidebar {
+  width: 250px;
+  background-color: var(--sidebar-bg);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.sidebar-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--sidebar-hover);
+  text-align: center;
+}
+
+.sidebar-nav ul {
+  list-style: none;
+  padding: 1rem 0;
+}
+
+.sidebar-nav a {
+  display: block;
+  padding: 0.9rem 1.5rem;
+  color: #cbd5e1;
+  text-decoration: none;
+  transition:
+    background 0.3s,
+    color 0.3s;
+  font-weight: 500;
+}
+
+.sidebar-nav a:hover,
+.sidebar-nav a.active {
+  background-color: var(--sidebar-hover);
+  color: #ffffff;
+  border-left: 4px solid var(--accent-color);
+}
+
+/* Contenido Principal */
+.main-content {
+  flex-grow: 1;
+  padding: 2rem 3rem;
+  max-width: 1400px;
+}
+
+.top-header {
+  margin-bottom: 1.5rem;
+}
+
+.top-header h1 {
+  font-size: 1.8rem;
+  margin-bottom: 0.4rem;
+}
+
+.top-header p {
+  color: var(--text-muted);
+}
+
+/* Disposición en dos columnas: Formulario izquierda / Imagen derecha */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  margin-bottom: 2rem;
+}
+
+/* Formulario */
+.form-container {
+  background-color: var(--card-bg);
+  padding: 2rem;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.form-group {
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+}
+
+label {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+input[type="text"],
+input[type="number"],
+select,
+textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 1rem;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+  background-color: #fff;
+}
+
+/* Estilo para el input de archivo */
+.file-input {
+  padding: 0.6rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 6px;
+  background-color: #f8fafc;
+  cursor: pointer;
+}
+
+.file-input::file-selector-button {
+  background-color: var(--sidebar-bg);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  margin-right: 1rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.file-input::file-selector-button:hover {
+  background-color: var(--sidebar-hover);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+textarea {
+  resize: vertical;
+}
+
+/* Exactamente 3 campos por fila */
+.grid-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.form-actions {
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-submit {
+  background-color: var(--accent-color);
+  color: white;
+  border: none;
+  padding: 0.8rem 1.8rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-submit:hover {
+  background-color: var(--accent-hover);
+}
+
+/* --- SECCIÓN DE PREVISUALIZACIÓN DE IMÁGENES --- */
+.preview-panel {
+  position: sticky;
+  top: 1.5rem;
+}
+
+.preview-card {
+  background-color: var(--card-bg);
+  padding: 1.5rem;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-card h3 {
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+  color: var(--text-dark);
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.5rem;
+}
+
+.image-box {
+  width: 100%;
+  min-height: 420px;
+  height: 55vh;
+  background-color: #f8fafc;
+  border: 2px dashed var(--border-color);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.image-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.placeholder-text {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  text-align: center;
+  padding: 1rem;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Diseño Responsivo */
+@media (max-width: 1024px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 768px) {
+  .layout-container {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+  }
+
+  .sidebar-nav ul {
+    display: flex;
+    justify-content: space-around;
+    padding: 0;
+  }
+
+  .sidebar-nav a {
+    padding: 0.8rem;
+    font-size: 0.9rem;
+  }
+
+  .sidebar-nav a.active {
+    border-left: none;
+    border-bottom: 3px solid var(--accent-color);
+  }
+
+  .main-content {
+    padding: 1.5rem;
+  }
+
+  .grid-inputs {
+    grid-template-columns: 1fr;
+  }
+
+  .image-box {
+    min-height: 280px;
+    height: 320px;
+  }
+}

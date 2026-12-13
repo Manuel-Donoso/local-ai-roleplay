@@ -1,0 +1,30 @@
+info:
+  name: 08 - generación en streaming
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:11434/api/chat
+  body:
+    type: json
+    data: |-
+      {
+        "model": "qwen3.5:9b",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Describe brevemente cómo un caballero entra en una taberna medieval."
+          }
+        ],
+        "think": false,
+        "stream": true
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

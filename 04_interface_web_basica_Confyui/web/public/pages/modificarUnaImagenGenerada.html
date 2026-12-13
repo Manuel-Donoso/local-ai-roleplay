@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+
+    <!-- Adaptación a dispositivos móviles -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Roleplay IA- generación de imágenes</title>
+
+    <link rel="icon" href="data:," />
+
+    <!-- Hoja de estilos principal -->
+    <link rel="stylesheet" href="../assets/css/styles.css" />
+    <link rel="stylesheet" href="../assets/css/imagenDesdeTexto.css" />
+  </head>
+
+  <body>
+    <div class="app-container">
+      <!-- ================================================
+                BARRA LATERAL
+            ================================================= -->
+
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <span class="logo-icon">md</span>
+            <div>
+              <h1>Roleplay IA</h1>
+              <span class="subtitle">Local AI Studio</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-content">
+          <div class="section-title">CONFIGURACIÓN</div>
+
+          <!-- Estado de conexión -->
+          <div class="connection-status">
+            <span class="status-indicator" id="connection-indicator-api"></span>
+
+            <div>
+              <span class="status-title" id="connection-API">
+                Comprobando conexión con la API
+              </span>
+
+              <span class="status-description" id="connection-description">
+                Conectando con los servicios...
+              </span>
+            </div>
+          </div>
+
+          <div class="connection-status">
+            <span
+              class="status-indicator"
+              id="connection-indicator-confyui"
+            ></span>
+
+            <div>
+              <span class="status-title" id="connection-ConfyUI">
+                Comprobando conexión con ComfyUI
+              </span>
+
+              <span
+                class="status-description"
+                id="connection-ConfyUI-description"
+              >
+                Conectando con los servicios...
+              </span>
+            </div>
+          </div>
+          <p>
+            <a href="imagenDesdeTexto.html">Generar imagen desde texto</a>
+          </p>
+
+          <p>
+            <a href="modificarUnaImagenGenerada.html" class="active"
+              >Modificar una imagen generada</a
+            >
+          </p>
+
+          <p>
+            <a href="unirDosAvatares.html">Unir dos avatares</a>
+          </p>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>Miniproyecto 04</span>
+          <span>Interfaz básica con ComfyUI</span>
+        </div>
+      </aside>
+
+      <!-- ================================================
+                CONTENIDO PRINCIPAL
+            ================================================= -->
+
+      <main class="main-content">
+        <!-- Cabecera -->
+        <header class="chat-header">
+          <div class="header-content">
+            <h2>Modificar una imagen subida</h2>
+          </div>
+        </header>
+
+        <!-- Contenedor principal: Formulario a la izquierda, Imagen a la derecha -->
+        <section class="workspace-grid">
+          <div class="form-container">
+            <form id="dataForm">
+              <!-- Subida de imagen base -->
+              <div class="form-group">
+                <label for="imagenSubida">Subir imagen de referencia:</label>
+                <div class="upload-controls">
+                  <input
+                    type="file"
+                    id="imagenSubida"
+                    name="imagenSubida"
+                    accept="image/*"
+                    class="hidden"
+                  />
+                  <button type="button" id="btnSubirImagen" class="btn-upload">
+                    Seleccionar imagen
+                  </button>
+                  <span id="nombreArchivoSubido"
+                    >Ningún archivo seleccionado</span
+                  >
+                </div>
+              </div>
+
+              <!-- Campos en cuadrícula de 3 por fila -->
+              <div class="grid-inputs">
+                <div class="form-group">
+                  <label for="NombreGuardar">Nombre del proyecto:</label>
+                  <input
+                    type="text"
+                    id="NombreGuardar"
+                    name="NombreGuardar"
+                    placeholder="Ej. Diseño Producto"
+                    value="imagen_editada"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="cfg">CFG normal:</label>
+                  <input
+                    type="number"
+                    id="cfg"
+                    name="cfg"
+                    step="0.1"
+                    min="0"
+                    max="20"
+                    value="2.5"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Pasos">Pasos normales:</label>
+                  <input
+                    type="number"
+                    id="Pasos"
+                    name="Pasos"
+                    min="1"
+                    max="100"
+                    step="1"
+                    value="20"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="Semilla">Semilla (Seed):</label>
+                  <input
+                    type="number"
+                    id="Semilla"
+                    name="Semilla"
+                    min="0"
+                    step="1"
+                    value="123456789"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="lightning">Modo Lightning:</label>
+                  <select id="lightning" name="lightning">
+                    <option value="false" selected>Desactivado</option>
+                    <option value="true">Activado (4 pasos)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Segundo Textarea -->
+              <div class="form-group">
+                <label for="PromptPrincipal"
+                  >Prompt Principal (Descripción):</label
+                >
+                <textarea
+                  id="PromptPrincipal"
+                  name="PromptPrincipal"
+                  rows="4"
+                  placeholder="Describe detalladamente los elementos que quieres cambiar..."
+                  required
+                ></textarea>
+              </div>
+
+              <!-- Botón de envío -->
+              <div class="form-actions">
+                <button type="submit" class="btn-submit">Generar Imagen</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Sección de Previsualización de las Imágenes (a la derecha) -->
+          <aside class="preview-panel">
+            <div class="preview-card">
+              <h3>Imagen Subida</h3>
+              <div class="image-box" id="uploadedBox">
+                <img
+                  id="uploadedPreview"
+                  src=""
+                  alt="Previsualización de imagen subida"
+                  class="hidden"
+                />
+                <span id="uploadedPlaceholder" class="placeholder-text"
+                  >Ninguna imagen subida...</span
+                >
+              </div>
+            </div>
+
+            <div class="preview-card">
+              <h3>Imagen Generada (Resultado)</h3>
+              <div class="image-box" id="generatedBox">
+                <img
+                  id="generatedPreview"
+                  src=""
+                  alt="Previsualización generada"
+                  class="hidden"
+                />
+                <span id="generatedPlaceholder" class="placeholder-text"
+                  >Esperando generación...</span
+                >
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <footer class="chat-input-container"></footer>
+      </main>
+    </div>
+
+    <!-- Visualizador de imagen subida -->
+    <script>
+      (() => {
+        const inputFile = document.getElementById("imagenSubida");
+        const btnSubir = document.getElementById("btnSubirImagen");
+        const nombreArchivo = document.getElementById("nombreArchivoSubido");
+        const previewImg = document.getElementById("uploadedPreview");
+        const placeholder = document.getElementById("uploadedPlaceholder");
+        let currentObjectUrl = null;
+
+        if (!inputFile || !btnSubir || !previewImg || !placeholder) return;
+
+        btnSubir.addEventListener("click", () => {
+          inputFile.click();
+        });
+
+        inputFile.addEventListener("change", () => {
+          const file = inputFile.files && inputFile.files[0];
+
+          if (currentObjectUrl) {
+            URL.revokeObjectURL(currentObjectUrl);
+            currentObjectUrl = null;
+          }
+
+          if (!file) {
+            previewImg.src = "";
+            previewImg.classList.add("hidden");
+            placeholder.classList.remove("hidden");
+            if (nombreArchivo) {
+              nombreArchivo.textContent = "Ningún archivo seleccionado";
+            }
+            return;
+          }
+
+          currentObjectUrl = URL.createObjectURL(file);
+          previewImg.src = currentObjectUrl;
+          previewImg.classList.remove("hidden");
+          placeholder.classList.add("hidden");
+          if (nombreArchivo) {
+            nombreArchivo.textContent = file.name;
+          }
+        });
+      })();
+    </script>
+
+    <!-- JavaScript principal -->
+    <script src="../assets/js/cambiar_fondo.js"></script>
+    <script src="../assets/js/connectionStatus.js"></script>
+  </body>
+</html>

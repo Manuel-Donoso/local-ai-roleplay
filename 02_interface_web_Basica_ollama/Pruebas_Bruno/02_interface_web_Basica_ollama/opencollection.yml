@@ -1,0 +1,10 @@
+opencollection: 1.0.0
+
+info:
+  name: 02_interface_web_Basica_ollama
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

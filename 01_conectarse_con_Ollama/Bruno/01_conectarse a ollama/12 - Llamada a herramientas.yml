@@ -1,0 +1,49 @@
+info:
+  name: 12 - Llamada a herramientas
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:11434/api/chat
+  body:
+    type: json
+    data: |-
+      {
+        "model": "qwen3.5:9b",
+        "messages": [
+          {
+            "role": "user",
+            "content": "¿Qué tiempo hace en Madrid? Utiliza la herramienta consultar_tiempo para averiguarlo."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "consultar_tiempo",
+              "description": "Consulta la temperatura actual de una ciudad.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "ciudad": {
+                    "type": "string",
+                    "description": "Nombre de la ciudad"
+                  }
+                },
+                "required": ["ciudad"]
+              }
+            }
+          }
+        ],
+        "think": false,
+        "stream": false
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
