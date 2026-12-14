@@ -25,3 +25,13 @@ $router->get(
     '/api/health',
     [HealthController::class, 'check']
 );
+
+// ------------------------------------------------------------
+// ENDPOINTS OLLAMA
+// ------------------------------------------------------------
+
+// Comprueba la conexión y versión de Ollama.
+$router->get(
+    '/api/ollama/health',
+    [OllamaController::class, 'health']
+);

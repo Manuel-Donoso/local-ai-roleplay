@@ -27,6 +27,9 @@ require_once __DIR__ . '/../src/Database/Conexion.php';
 // Health
 require_once __DIR__ . '/../src/Controllers/HealthController.php';
 
+// Ollama
+require_once __DIR__ . '/../src/Services/OllamaService.php';
+require_once __DIR__ . '/../src/Controllers/OllamaController.php';
 
 // ------------------------------------------------------------
 // CREACIÓN DEL ROUTER
