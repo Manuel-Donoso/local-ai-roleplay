@@ -5,33 +5,25 @@
  * MINIPROYECTO 06 - CONTROLADOR OLLAMA
  * ============================================================
  *
- * Gestiona los endpoints relacionados con Ollama.
- *
- * Responsabilidades:
- * - Recibir las peticiones HTTP.
- * - Utilizar OllamaService para consultar Ollama.
- * - Preparar las respuestas JSON de la API.
+ * Gestiona las peticiones HTTP relacionadas con Ollama.
  *
  */
 
 class OllamaController
 {
     /**
-     * Comprueba el estado de conexión con Ollama.
-     *
-     * GET /api/ollama/health
+     * Comprueba la conexión con Ollama.
      */
     public function health(): void
     {
         try {
-
-            // Creamos el servicio de comunicación con Ollama.
+            // Creamos el servicio.
             $ollama = new OllamaService();
 
-            // Consultamos la versión de Ollama.
+            // Consultamos la versión.
             $resultado = $ollama->comprobarConexion();
 
-            // Devolvemos el resultado satisfactorio.
+            // Devolvemos el resultado.
             Respuesta::json([
                 'success' => true,
                 'servicio' => 'ollama',
@@ -41,7 +33,6 @@ class OllamaController
 
         } catch (Throwable $error) {
 
-            // Ollama no está disponible o ha devuelto un error.
             Respuesta::json([
                 'success' => false,
                 'servicio' => 'ollama',
@@ -53,34 +44,42 @@ class OllamaController
 
 
     /**
-     * Obtiene los modelos instalados en Ollama.
+     * Obtiene información detallada de un modelo.
      *
-     * GET /api/ollama/modelos
+     * @param string $nombre Nombre del modelo.
      */
-    public function modelos(): void
+    public function modelo(string $nombre): void
     {
         try {
+            // Decodificamos el nombre recibido en la URL.
+            $nombre = rawurldecode($nombre);
 
-            // Creamos el servicio de comunicación con Ollama.
+            // Creamos el servicio.
             $ollama = new OllamaService();
 
-            // Recuperamos los modelos instalados.
-            $resultado = $ollama->listarModelos();
+            // Consultamos el modelo.
+            $resultado = $ollama->obtenerModelo($nombre);
 
-            // Obtenemos la lista de modelos.
-            $modelos = $resultado['models'] ?? [];
-
-            // Devolvemos la información.
+            // Devolvemos toda la información recibida.
             Respuesta::json([
                 'success' => true,
                 'servicio' => 'ollama',
-                'total' => count($modelos),
-                'modelos' => $modelos
+                'modelo' => $nombre,
+                'datos' => $resultado
             ]);
+
+        } catch (OutOfBoundsException $error) {
+
+            // El modelo solicitado no existe.
+            Respuesta::json([
+                'success' => false,
+                'servicio' => 'ollama',
+                'error' => $error->getMessage()
+            ], 404);
 
         } catch (Throwable $error) {
 
-            // Gestionamos posibles errores de comunicación.
+            // Error de comunicación u otro problema.
             Respuesta::json([
                 'success' => false,
                 'servicio' => 'ollama',

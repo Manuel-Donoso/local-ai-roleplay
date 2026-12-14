@@ -41,3 +41,10 @@ $router->get(
     '/api/ollama/modelos',
     [OllamaController::class, 'modelos']
 );
+
+
+// Consultar información de un modelo concreto.
+$router->get(
+    '/api/ollama/modelo/{nombre}',
+    [OllamaController::class, 'modelo']
+);

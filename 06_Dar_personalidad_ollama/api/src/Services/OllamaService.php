@@ -1,4 +1,3 @@
-
 <?php
 
 /**
@@ -175,6 +174,102 @@ class OllamaService
         if ($respuesta === false) {
             throw new RuntimeException(
                 'No se pudieron consultar los modelos de Ollama: ' . $error
+            );
+        }
+
+        // Comprobamos el código HTTP.
+        if ($codigoHTTP !== 200) {
+            throw new RuntimeException(
+                'Ollama respondió con el código HTTP: ' . $codigoHTTP
+            );
+        }
+
+        // Convertimos el JSON a un array.
+        $datos = json_decode($respuesta, true);
+
+        // Comprobamos que la respuesta sea válida.
+        if (!is_array($datos)) {
+            throw new RuntimeException(
+                'Ollama devolvió una respuesta JSON no válida.'
+            );
+        }
+
+        return $datos;
+    }
+
+
+        /**
+     * Obtiene información detallada de un modelo.
+     *
+     * Utiliza el endpoint /api/show de Ollama.
+     *
+     * @param string $nombre Nombre del modelo.
+     *
+     * @return array Información detallada del modelo.
+     *
+     * @throws InvalidArgumentException Si el nombre está vacío.
+     * @throws OutOfBoundsException Si el modelo no existe.
+     * @throws RuntimeException Si Ollama no responde.
+     */
+    public function obtenerModelo(string $nombre): array
+    {
+        // Comprobamos que se haya indicado un nombre.
+        $nombre = trim($nombre);
+
+        if ($nombre === '') {
+            throw new InvalidArgumentException(
+                'Debes indicar el nombre del modelo.'
+            );
+        }
+
+        // Inicializamos la petición HTTP.
+        $curl = curl_init(
+            $this->baseUrl . '/api/show'
+        );
+
+        // Preparamos los datos que recibirá Ollama.
+        $datos = json_encode([
+            'name' => $nombre
+        ], JSON_THROW_ON_ERROR);
+
+        // Configuramos cURL.
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $datos,
+            CURLOPT_HTTPHEADER => [
+                'Content-Type: application/json'
+            ]
+        ]);
+
+        // Ejecutamos la petición.
+        $respuesta = curl_exec($curl);
+
+        // Recuperamos el código HTTP.
+        $codigoHTTP = curl_getinfo(
+            $curl,
+            CURLINFO_HTTP_CODE
+        );
+
+        // Recuperamos posibles errores.
+        $error = curl_error($curl);
+
+        // Cerramos la conexión.
+        curl_close($curl);
+
+        // Comprobamos errores de comunicación.
+        if ($respuesta === false) {
+            throw new RuntimeException(
+                'No se pudo consultar el modelo en Ollama: ' . $error
+            );
+        }
+
+        // Comprobamos si el modelo no existe.
+        if ($codigoHTTP === 404) {
+            throw new OutOfBoundsException(
+                'El modelo solicitado no existe: ' . $nombre
             );
         }
 

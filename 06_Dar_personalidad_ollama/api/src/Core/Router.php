@@ -72,7 +72,9 @@ class Router
             $patron = preg_replace_callback(
                 '/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/',
                 function ($coincidencia) {
-                    return '(?P<' . $coincidencia[1] . '>[0-9]+)';
+                    // Aceptamos cualquier carácter excepto una barra.
+                    // Esto permite nombres como qwen3.5:9b.
+                    return '(?P<' . $coincidencia[1] . '>[^/]+)';
                 },
                 $rutaRegistrada
             );
