@@ -396,4 +396,80 @@ class OllamaService
         // Devolvemos todos los datos de Ollama.
         return $datos;
     }
+
+    
+/**
+ * Mantiene una conversación utilizando Ollama.
+ *
+ * Recibe un historial de mensajes y lo envía
+ * al endpoint /api/chat.
+ */
+public function chat(string $modelo, array $mensajes): array
+    {
+        // Preparamos la petición.
+        $datos = [
+            'model' => $modelo,
+            'messages' => $mensajes,
+            'stream' => false
+        ];
+
+        // Inicializamos cURL.
+        $ch = curl_init($this->baseUrl . '/api/chat');
+
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_HTTPHEADER => [
+                'Content-Type: application/json'
+            ],
+            CURLOPT_POSTFIELDS => json_encode(
+                $datos,
+                JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+            ),
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 300
+        ]);
+
+        // Ejecutamos la petición.
+        $respuesta = curl_exec($ch);
+
+        // Recuperamos información HTTP.
+        $codigoHTTP = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $errorCurl = curl_error($ch);
+
+        curl_close($ch);
+
+        // Comprobamos errores de conexión.
+        if ($respuesta === false) {
+            throw new RuntimeException(
+                'Error de conexión con Ollama: ' . $errorCurl
+            );
+        }
+
+        // Comprobamos si el modelo no existe.
+        if ($codigoHTTP === 404) {
+            throw new OutOfBoundsException(
+                'El modelo solicitado no existe en Ollama.'
+            );
+        }
+
+        // Comprobamos errores HTTP.
+        if ($codigoHTTP < 200 || $codigoHTTP >= 300) {
+            throw new RuntimeException(
+                'Ollama devolvió un error HTTP: ' . $codigoHTTP
+            );
+        }
+
+        // Decodificamos la respuesta JSON.
+        $resultado = json_decode($respuesta, true);
+
+        if (!is_array($resultado)) {
+            throw new RuntimeException(
+                'Ollama devolvió una respuesta JSON no válida.'
+            );
+        }
+
+    return $resultado;
+    }
+
 }

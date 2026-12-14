@@ -54,3 +54,9 @@ $router->post(
     '/api/ollama/generar',
     [OllamaController::class, 'generar']
 );
+
+// Mantener una conversación utilizando Ollama.
+$router->post(
+    '/api/ollama/chat',
+    [OllamaController::class, 'chat']
+);

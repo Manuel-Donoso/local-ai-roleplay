@@ -159,4 +159,77 @@ class OllamaController
             ], 503);
         }
     }
+
+
+    /**
+     * Mantiene una conversación utilizando Ollama.
+     *
+     * Recibe el modelo y el historial de mensajes mediante JSON.
+     */
+    public function chat(): void
+    {
+        try {
+            // Recuperamos los datos enviados en JSON.
+            $datos = json_decode(
+                file_get_contents('php://input'),
+                true
+            );
+
+            // Comprobamos que el JSON sea válido.
+            if (!is_array($datos)) {
+                Respuesta::json([
+                    'success' => false,
+                    'error' => 'El cuerpo de la petición debe ser un JSON válido.'
+                ], 400);
+            }
+
+            // Recuperamos los campos obligatorios.
+            $modelo = trim($datos['modelo'] ?? '');
+            $mensajes = $datos['mensajes'] ?? null;
+
+            // Comprobamos el modelo y el historial.
+            if ($modelo === '' || !is_array($mensajes) || empty($mensajes)) {
+                Respuesta::json([
+                    'success' => false,
+                    'error' => 'Los campos modelo y mensajes son obligatorios.'
+                ], 400);
+            }
+
+            // Creamos el servicio.
+            $ollama = new OllamaService();
+
+            // Solicitamos la generación conversacional.
+            $resultado = $ollama->chat(
+                $modelo,
+                $mensajes
+            );
+
+            // Devolvemos la respuesta completa.
+            Respuesta::json([
+                'success' => true,
+                'servicio' => 'ollama',
+                'modelo' => $modelo,
+                'respuesta' => $resultado
+            ]);
+
+        } catch (OutOfBoundsException $error) {
+
+            // El modelo solicitado no existe.
+            Respuesta::json([
+                'success' => false,
+                'servicio' => 'ollama',
+                'error' => $error->getMessage()
+            ], 404);
+
+        } catch (Throwable $error) {
+
+            // Error durante la conversación.
+            Respuesta::json([
+                'success' => false,
+                'servicio' => 'ollama',
+                'error' => $error->getMessage()
+            ], 503);
+        }
+    }
+
 }

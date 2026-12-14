@@ -1,0 +1,28 @@
+info:
+  name: primera peticion chat
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8082/api/ollama/chat
+  body:
+    type: json
+    data: |-
+      {
+        "modelo": "qwen3.5:9b",
+        "mensajes": [
+          {
+            "role": "user",
+            "content": "Me llamo Manuel. Recuerda mi nombre."
+          }
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
