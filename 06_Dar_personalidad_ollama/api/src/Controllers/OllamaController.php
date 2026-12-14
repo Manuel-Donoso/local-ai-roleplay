@@ -87,4 +87,76 @@ class OllamaController
             ], 503);
         }
     }
+
+
+        /**
+     * Genera una respuesta utilizando Ollama.
+     *
+     * Recibe el modelo y el prompt mediante JSON.
+     */
+    public function generar(): void
+    {
+        try {
+            // Recuperamos los datos enviados en el cuerpo JSON.
+            $datos = json_decode(
+                file_get_contents('php://input'),
+                true
+            );
+
+            // Comprobamos que el JSON sea válido.
+            if (!is_array($datos)) {
+                Respuesta::json([
+                    'success' => false,
+                    'error' => 'El cuerpo de la petición debe ser un JSON válido.'
+                ], 400);
+            }
+
+            // Recuperamos los campos obligatorios.
+            $modelo = trim($datos['modelo'] ?? '');
+            $prompt = trim($datos['prompt'] ?? '');
+
+            // Comprobamos los campos.
+            if ($modelo === '' || $prompt === '') {
+                Respuesta::json([
+                    'success' => false,
+                    'error' => 'Los campos modelo y prompt son obligatorios.'
+                ], 400);
+            }
+
+            // Creamos el servicio.
+            $ollama = new OllamaService();
+
+            // Solicitamos la generación.
+            $resultado = $ollama->generar(
+                $modelo,
+                $prompt
+            );
+
+            // Devolvemos la respuesta completa.
+            Respuesta::json([
+                'success' => true,
+                'servicio' => 'ollama',
+                'modelo' => $modelo,
+                'respuesta' => $resultado
+            ]);
+
+        } catch (OutOfBoundsException $error) {
+
+            // El modelo solicitado no existe.
+            Respuesta::json([
+                'success' => false,
+                'servicio' => 'ollama',
+                'error' => $error->getMessage()
+            ], 404);
+
+        } catch (Throwable $error) {
+
+            // Error durante la generación.
+            Respuesta::json([
+                'success' => false,
+                'servicio' => 'ollama',
+                'error' => $error->getMessage()
+            ], 503);
+        }
+    }
 }

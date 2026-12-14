@@ -48,3 +48,9 @@ $router->get(
     '/api/ollama/modelo/{nombre}',
     [OllamaController::class, 'modelo']
 );
+
+// Generar una respuesta utilizando Ollama.
+$router->post(
+    '/api/ollama/generar',
+    [OllamaController::class, 'generar']
+);

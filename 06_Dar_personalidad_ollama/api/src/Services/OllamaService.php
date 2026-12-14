@@ -292,4 +292,108 @@ class OllamaService
 
         return $datos;
     }
+
+        /**
+     * Genera una respuesta utilizando un modelo de Ollama.
+     *
+     * Utiliza el endpoint /api/generate.
+     *
+     * @param string $modelo Nombre del modelo.
+     * @param string $prompt Texto que recibirá el modelo.
+     *
+     * @return array Respuesta completa de Ollama.
+     *
+     * @throws InvalidArgumentException Si faltan datos.
+     * @throws OutOfBoundsException Si el modelo no existe.
+     * @throws RuntimeException Si Ollama no responde.
+     */
+    public function generar(string $modelo, string $prompt): array
+    {
+        // Limpiamos los datos recibidos.
+        $modelo = trim($modelo);
+        $prompt = trim($prompt);
+
+        // Comprobamos los campos obligatorios.
+        if ($modelo === '' || $prompt === '') {
+            throw new InvalidArgumentException(
+                'Debes indicar un modelo y un prompt.'
+            );
+        }
+
+        // Preparamos los datos para Ollama.
+        $datos = json_encode([
+            'model' => $modelo,
+            'prompt' => $prompt,
+            'stream' => false
+        ], JSON_THROW_ON_ERROR);
+
+        // Inicializamos la petición HTTP.
+        $curl = curl_init(
+            $this->baseUrl . '/api/generate'
+        );
+
+        // Configuramos cURL.
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+
+            // La generación puede tardar dependiendo del modelo.
+            CURLOPT_TIMEOUT => 300,
+
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $datos,
+            CURLOPT_HTTPHEADER => [
+                'Content-Type: application/json'
+            ]
+        ]);
+
+        // Ejecutamos la petición.
+        $respuesta = curl_exec($curl);
+
+        // Recuperamos el código HTTP.
+        $codigoHTTP = curl_getinfo(
+            $curl,
+            CURLINFO_HTTP_CODE
+        );
+
+        // Recuperamos posibles errores.
+        $error = curl_error($curl);
+
+        // Cerramos la conexión.
+        curl_close($curl);
+
+        // Comprobamos errores de comunicación.
+        if ($respuesta === false) {
+            throw new RuntimeException(
+                'No se pudo generar una respuesta con Ollama: ' . $error
+            );
+        }
+
+        // Comprobamos si el modelo no existe.
+        if ($codigoHTTP === 404) {
+            throw new OutOfBoundsException(
+                'El modelo solicitado no existe: ' . $modelo
+            );
+        }
+
+        // Comprobamos el código HTTP.
+        if ($codigoHTTP !== 200) {
+            throw new RuntimeException(
+                'Ollama respondió con el código HTTP: ' . $codigoHTTP
+            );
+        }
+
+        // Convertimos el JSON a un array.
+        $datos = json_decode($respuesta, true);
+
+        // Comprobamos que la respuesta sea válida.
+        if (!is_array($datos)) {
+            throw new RuntimeException(
+                'Ollama devolvió una respuesta JSON no válida.'
+            );
+        }
+
+        // Devolvemos todos los datos de Ollama.
+        return $datos;
+    }
 }
