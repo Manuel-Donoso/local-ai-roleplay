@@ -39,6 +39,7 @@ temp/
 tmp/
 cache/
 .cache/
+00_temporal/
 
 # ==========================================
 # 3. PHP y Posibles Dependencias
