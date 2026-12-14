@@ -43,6 +43,7 @@ RUN apt-get update && apt-get install -y \
     libmariadb-dev \
     libsqlite3-dev \
     && docker-php-ext-install \
+    curl \
     mbstring \
     pdo_pgsql \
     pdo_mysql \
