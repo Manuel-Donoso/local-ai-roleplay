@@ -50,4 +50,42 @@ class OllamaController
             ], 503);
         }
     }
+
+
+    /**
+     * Obtiene los modelos instalados en Ollama.
+     *
+     * GET /api/ollama/modelos
+     */
+    public function modelos(): void
+    {
+        try {
+
+            // Creamos el servicio de comunicación con Ollama.
+            $ollama = new OllamaService();
+
+            // Recuperamos los modelos instalados.
+            $resultado = $ollama->listarModelos();
+
+            // Obtenemos la lista de modelos.
+            $modelos = $resultado['models'] ?? [];
+
+            // Devolvemos la información.
+            Respuesta::json([
+                'success' => true,
+                'servicio' => 'ollama',
+                'total' => count($modelos),
+                'modelos' => $modelos
+            ]);
+
+        } catch (Throwable $error) {
+
+            // Gestionamos posibles errores de comunicación.
+            Respuesta::json([
+                'success' => false,
+                'servicio' => 'ollama',
+                'error' => $error->getMessage()
+            ], 503);
+        }
+    }
 }

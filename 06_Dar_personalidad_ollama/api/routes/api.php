@@ -35,3 +35,9 @@ $router->get(
     '/api/ollama/health',
     [OllamaController::class, 'health']
 );
+
+// Obtiene los modelos instalados en Ollama.
+$router->get(
+    '/api/ollama/modelos',
+    [OllamaController::class, 'modelos']
+);

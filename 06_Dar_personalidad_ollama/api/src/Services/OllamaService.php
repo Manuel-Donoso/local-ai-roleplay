@@ -129,4 +129,72 @@ class OllamaService
         // Devolvemos la información obtenida.
         return $datos;
     }
+
+
+
+        /**
+     * Obtiene los modelos instalados en Ollama.
+     *
+     * Utiliza el endpoint /api/tags.
+     *
+     * @return array Lista de modelos.
+     *
+     * @throws RuntimeException Si Ollama no responde.
+     */
+    public function listarModelos(): array
+    {
+        // Inicializamos la petición HTTP.
+        $curl = curl_init(
+            $this->baseUrl . '/api/tags'
+        );
+
+        // Configuramos cURL.
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_HTTPGET => true
+        ]);
+
+        // Ejecutamos la petición.
+        $respuesta = curl_exec($curl);
+
+        // Recuperamos el código HTTP.
+        $codigoHTTP = curl_getinfo(
+            $curl,
+            CURLINFO_HTTP_CODE
+        );
+
+        // Recuperamos posibles errores.
+        $error = curl_error($curl);
+
+        // Cerramos la conexión.
+        curl_close($curl);
+
+        // Comprobamos errores de comunicación.
+        if ($respuesta === false) {
+            throw new RuntimeException(
+                'No se pudieron consultar los modelos de Ollama: ' . $error
+            );
+        }
+
+        // Comprobamos el código HTTP.
+        if ($codigoHTTP !== 200) {
+            throw new RuntimeException(
+                'Ollama respondió con el código HTTP: ' . $codigoHTTP
+            );
+        }
+
+        // Convertimos el JSON a un array.
+        $datos = json_decode($respuesta, true);
+
+        // Comprobamos que la respuesta sea válida.
+        if (!is_array($datos)) {
+            throw new RuntimeException(
+                'Ollama devolvió una respuesta JSON no válida.'
+            );
+        }
+
+        return $datos;
+    }
 }
