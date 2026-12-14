@@ -410,7 +410,9 @@ public function chat(string $modelo, array $mensajes): array
         $datos = [
             'model' => $modelo,
             'messages' => $mensajes,
-            'stream' => false
+            'stream' => false,
+            // Desactivar el razonamiento interno del modelo.
+            'think' => false
         ];
 
         // Inicializamos cURL.
