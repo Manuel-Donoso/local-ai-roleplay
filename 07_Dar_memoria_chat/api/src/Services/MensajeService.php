@@ -21,6 +21,7 @@ class MensajeService
 {
     private Mensaje $mensaje;
     private OllamaService $ollama;
+    private MemoriaService $memoria;
 
     /**
      * Inicializa los modelos y servicios.
@@ -29,6 +30,7 @@ class MensajeService
     {
         $this->mensaje = new Mensaje();
         $this->ollama = new OllamaService();
+        $this->memoria = new MemoriaService();
     }
 
     /**
@@ -86,6 +88,23 @@ class MensajeService
             $contenido,
             $tipoContenido
         );
+// ----------------------------------------------------
+// 8. Comprobar y generar la memoria media.
+// ----------------------------------------------------
+
+try {
+    $this->memoria->procesarMemoriaMedia(
+        (int) $conversacion['personaje_id'],
+        $conversacionId,
+        $modelo
+    );
+} catch (Throwable $e) {
+    // Un fallo de memoria no debe impedir que el chat
+    // devuelva la respuesta que ya ha generado el personaje.
+    error_log(
+        'Error al generar memoria media: ' . $e->getMessage()
+    );
+}
     }
 
     /**

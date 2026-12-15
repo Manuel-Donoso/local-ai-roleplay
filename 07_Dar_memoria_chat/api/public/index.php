@@ -28,12 +28,14 @@ require_once __DIR__ . '/../src/Services/PersonajeService.php';
 
 // Mensajes
 require_once __DIR__ . '/../src/Models/Mensaje.php';
-require_once __DIR__ . '/../src/Services/MensajeService.php';
-
 
 // Memorias
 require_once __DIR__ . '/../src/Models/Memoria.php';
 
+// Servicios
+require_once __DIR__ . '/../src/Services/OllamaService.php';
+require_once __DIR__ . '/../src/Services/MemoriaService.php';
+require_once __DIR__ . '/../src/Services/MensajeService.php';
 // ============================================================
 // CONTROLADORES Y SUS DEPENDENCIAS
 // ============================================================
@@ -42,7 +44,6 @@ require_once __DIR__ . '/../src/Models/Memoria.php';
 require_once __DIR__ . '/../src/Controllers/HealthController.php';
 
 // Ollama
-require_once __DIR__ . '/../src/Services/OllamaService.php';
 require_once __DIR__ . '/../src/Controllers/OllamaController.php';
 
 // Personaje

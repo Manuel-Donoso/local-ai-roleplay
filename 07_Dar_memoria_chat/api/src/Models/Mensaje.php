@@ -268,4 +268,54 @@ class Mensaje
 
     
     
+    /**
+     * Recupera los mensajes pendientes de resumir.
+     *
+     * Solo devuelve mensajes posteriores al último resumen
+     * y termina en la última respuesta del personaje.
+     *
+     * @param int $conversacionId
+     * @param int $despuesDeId Último mensaje resumido.
+     * @return array
+     */
+    public function obtenerMensajesPendientesMemoria(
+        int $conversacionId,
+        int $despuesDeId
+    ): array {
+
+        $sql = "
+            WITH ultima_respuesta AS (
+                SELECT MAX(id) AS mensaje_hasta_id
+                FROM app.mensajes
+                WHERE conversacion_id = :conversacion_id_ultima
+                  AND emisor_tipo = 'personaje'
+                  AND id > :despues_de_id_ultima
+            )
+            SELECT
+                m.id,
+                m.conversacion_id,
+                m.emisor_tipo,
+                m.tipo_contenido,
+                m.contenido,
+                m.creado_en
+            FROM app.mensajes m
+            CROSS JOIN ultima_respuesta u
+            WHERE m.conversacion_id = :conversacion_id_mensajes
+              AND m.id > :despues_de_id_mensajes
+              AND m.id <= u.mensaje_hasta_id
+            ORDER BY m.id ASC
+        ";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->execute([
+            ':conversacion_id_ultima' => $conversacionId,
+            ':despues_de_id_ultima' => $despuesDeId,
+            ':conversacion_id_mensajes' => $conversacionId,
+            ':despues_de_id_mensajes' => $despuesDeId
+        ]);
+
+        return $consulta->fetchAll();
+    }
+
 }
