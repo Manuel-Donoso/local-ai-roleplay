@@ -17,13 +17,9 @@ class OllamaController
     public function health(): void
     {
         try {
-            // Creamos el servicio.
             $ollama = new OllamaService();
-
-            // Consultamos la versión.
             $resultado = $ollama->comprobarConexion();
 
-            // Devolvemos el resultado.
             Respuesta::json([
                 'success' => true,
                 'servicio' => 'ollama',
@@ -44,42 +40,32 @@ class OllamaController
 
 
     /**
-     * Obtiene información detallada de un modelo.
+     * Obtiene los modelos instalados en Ollama.
      *
-     * @param string $nombre Nombre del modelo.
+     * Utiliza OllamaService::listarModelos().
      */
-    public function modelo(string $nombre): void
+    public function modelos(): void
     {
         try {
-            // Decodificamos el nombre recibido en la URL.
-            $nombre = rawurldecode($nombre);
-
             // Creamos el servicio.
             $ollama = new OllamaService();
 
-            // Consultamos el modelo.
-            $resultado = $ollama->obtenerModelo($nombre);
+            // Consultamos los modelos instalados.
+            $resultado = $ollama->listarModelos();
 
-            // Devolvemos toda la información recibida.
+            // Recuperamos la lista de modelos.
+            $modelos = $resultado['models'] ?? [];
+
+            // Devolvemos el resultado.
             Respuesta::json([
                 'success' => true,
                 'servicio' => 'ollama',
-                'modelo' => $nombre,
-                'datos' => $resultado
+                'total' => count($modelos),
+                'modelos' => $modelos
             ]);
-
-        } catch (OutOfBoundsException $error) {
-
-            // El modelo solicitado no existe.
-            Respuesta::json([
-                'success' => false,
-                'servicio' => 'ollama',
-                'error' => $error->getMessage()
-            ], 404);
 
         } catch (Throwable $error) {
 
-            // Error de comunicación u otro problema.
             Respuesta::json([
                 'success' => false,
                 'servicio' => 'ollama',
@@ -89,7 +75,46 @@ class OllamaController
     }
 
 
-        /**
+    /**
+     * Obtiene información detallada de un modelo.
+     *
+     * @param string $nombre Nombre del modelo.
+     */
+    public function modelo(string $nombre): void
+    {
+        try {
+            $nombre = rawurldecode($nombre);
+
+            $ollama = new OllamaService();
+            $resultado = $ollama->obtenerModelo($nombre);
+
+            Respuesta::json([
+                'success' => true,
+                'servicio' => 'ollama',
+                'modelo' => $nombre,
+                'datos' => $resultado
+            ]);
+
+        } catch (OutOfBoundsException $error) {
+
+            Respuesta::json([
+                'success' => false,
+                'servicio' => 'ollama',
+                'error' => $error->getMessage()
+            ], 404);
+
+        } catch (Throwable $error) {
+
+            Respuesta::json([
+                'success' => false,
+                'servicio' => 'ollama',
+                'error' => $error->getMessage()
+            ], 503);
+        }
+    }
+
+
+    /**
      * Genera una respuesta utilizando Ollama.
      *
      * Recibe el modelo y el prompt mediante JSON.
@@ -97,13 +122,11 @@ class OllamaController
     public function generar(): void
     {
         try {
-            // Recuperamos los datos enviados en el cuerpo JSON.
             $datos = json_decode(
                 file_get_contents('php://input'),
                 true
             );
 
-            // Comprobamos que el JSON sea válido.
             if (!is_array($datos)) {
                 Respuesta::json([
                     'success' => false,
@@ -111,11 +134,9 @@ class OllamaController
                 ], 400);
             }
 
-            // Recuperamos los campos obligatorios.
             $modelo = trim($datos['modelo'] ?? '');
             $prompt = trim($datos['prompt'] ?? '');
 
-            // Comprobamos los campos.
             if ($modelo === '' || $prompt === '') {
                 Respuesta::json([
                     'success' => false,
@@ -123,16 +144,13 @@ class OllamaController
                 ], 400);
             }
 
-            // Creamos el servicio.
             $ollama = new OllamaService();
 
-            // Solicitamos la generación.
             $resultado = $ollama->generar(
                 $modelo,
                 $prompt
             );
 
-            // Devolvemos la respuesta completa.
             Respuesta::json([
                 'success' => true,
                 'servicio' => 'ollama',
@@ -142,7 +160,6 @@ class OllamaController
 
         } catch (OutOfBoundsException $error) {
 
-            // El modelo solicitado no existe.
             Respuesta::json([
                 'success' => false,
                 'servicio' => 'ollama',
@@ -151,7 +168,6 @@ class OllamaController
 
         } catch (Throwable $error) {
 
-            // Error durante la generación.
             Respuesta::json([
                 'success' => false,
                 'servicio' => 'ollama',
@@ -169,13 +185,11 @@ class OllamaController
     public function chat(): void
     {
         try {
-            // Recuperamos los datos enviados en JSON.
             $datos = json_decode(
                 file_get_contents('php://input'),
                 true
             );
 
-            // Comprobamos que el JSON sea válido.
             if (!is_array($datos)) {
                 Respuesta::json([
                     'success' => false,
@@ -183,11 +197,9 @@ class OllamaController
                 ], 400);
             }
 
-            // Recuperamos los campos obligatorios.
             $modelo = trim($datos['modelo'] ?? '');
             $mensajes = $datos['mensajes'] ?? null;
 
-            // Comprobamos el modelo y el historial.
             if ($modelo === '' || !is_array($mensajes) || empty($mensajes)) {
                 Respuesta::json([
                     'success' => false,
@@ -195,16 +207,13 @@ class OllamaController
                 ], 400);
             }
 
-            // Creamos el servicio.
             $ollama = new OllamaService();
 
-            // Solicitamos la generación conversacional.
             $resultado = $ollama->chat(
                 $modelo,
                 $mensajes
             );
 
-            // Devolvemos la respuesta completa.
             Respuesta::json([
                 'success' => true,
                 'servicio' => 'ollama',
@@ -214,7 +223,6 @@ class OllamaController
 
         } catch (OutOfBoundsException $error) {
 
-            // El modelo solicitado no existe.
             Respuesta::json([
                 'success' => false,
                 'servicio' => 'ollama',
@@ -223,7 +231,6 @@ class OllamaController
 
         } catch (Throwable $error) {
 
-            // Error durante la conversación.
             Respuesta::json([
                 'success' => false,
                 'servicio' => 'ollama',
@@ -231,5 +238,4 @@ class OllamaController
             ], 503);
         }
     }
-
 }
