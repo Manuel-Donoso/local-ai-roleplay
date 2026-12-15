@@ -30,6 +30,10 @@ require_once __DIR__ . '/../src/Services/PersonajeService.php';
 require_once __DIR__ . '/../src/Models/Mensaje.php';
 require_once __DIR__ . '/../src/Services/MensajeService.php';
 
+
+// Memorias
+require_once __DIR__ . '/../src/Models/Memoria.php';
+
 // ============================================================
 // CONTROLADORES Y SUS DEPENDENCIAS
 // ============================================================
@@ -47,6 +51,7 @@ require_once __DIR__ . '/../src/Controllers/PersonajeController.php';
 
 // Mensaje
 require_once __DIR__ . '/../src/Controllers/MensajeController.php';
+
 
 // ------------------------------------------------------------
 // CREACIÓN DEL ROUTER
