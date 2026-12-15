@@ -20,17 +20,27 @@
  * - Guardar memorias.
  * - Recuperar memorias medias.
  * - Recuperar memorias largas.
+ * - Consultar memorias medias pendientes de procesar.
  * - Consultar el último mensaje incluido en un resumen.
- *
  */
 
 class Memoria
 {
     /**
+     * Categorías permitidas para las memorias largas.
+     */
+    public const CATEGORIAS_MEMORIA_LARGA = [
+        'identidad',
+        'preferencias',
+        'relaciones',
+        'acontecimientos',
+        'acuerdos'
+    ];
+
+    /**
      * Conexión con PostgreSQL.
      */
     private PDO $conexion;
-
 
     /**
      * Constructor.
@@ -42,14 +52,11 @@ class Memoria
         $this->conexion = Conexion::obtener();
     }
 
-
     /**
      * Guarda una memoria media.
      *
      * La memoria queda vinculada a un personaje
      * y a una conversación concreta.
-     *
-     * @return array Memoria guardada.
      */
     public function guardarMemoriaMedia(
         int $personajeId,
@@ -71,7 +78,6 @@ class Memoria
         );
     }
 
-
     /**
      * Guarda una memoria larga.
      *
@@ -79,15 +85,25 @@ class Memoria
      * entre todas sus conversaciones.
      *
      * Por tanto, conversacion_id queda en NULL.
-     *
-     * @return array Memoria guardada.
      */
     public function guardarMemoriaLarga(
         int $personajeId,
         string $contenido,
-        ?string $categoria = null,
+        string $categoria,
         int $importancia = 5
     ): array {
+
+        $categoria = strtolower(trim($categoria));
+
+        if (!in_array(
+            $categoria,
+            self::CATEGORIAS_MEMORIA_LARGA,
+            true
+        )) {
+            throw new InvalidArgumentException(
+                'La categoría de la memoria larga no es válida.'
+            );
+        }
 
         return $this->guardar(
             $personajeId,
@@ -101,13 +117,10 @@ class Memoria
         );
     }
 
-
     /**
      * Guarda una memoria en PostgreSQL.
      *
      * Método interno compartido por los dos tipos.
-     *
-     * @return array Memoria guardada.
      */
     private function guardar(
         int $personajeId,
@@ -209,13 +222,10 @@ class Memoria
         return $consulta->fetch();
     }
 
-
     /**
      * Recupera las memorias medias de una conversación.
      *
      * Devuelve los resúmenes en orden cronológico.
-     *
-     * @return array Lista de memorias medias.
      */
     public function obtenerMemoriasMedias(
         int $personajeId,
@@ -241,14 +251,10 @@ class Memoria
         return $consulta->fetchAll();
     }
 
-
     /**
-     * Recupera las memorias largas de un personaje.
+     * Recupera todas las memorias largas de un personaje.
      *
-     * No necesita conversacion_id porque estas memorias
-     * son compartidas por todas las conversaciones.
-     *
-     * @return array Lista de memorias largas.
+     * Se comparten entre todas sus conversaciones.
      */
     public function obtenerMemoriasLargas(
         int $personajeId
@@ -272,12 +278,70 @@ class Memoria
         return $consulta->fetchAll();
     }
 
+    /**
+     * Recupera memorias medias pendientes de procesar.
+     *
+     * Busca en todas las conversaciones del personaje.
+     *
+     * Una memoria se considera procesada cuando existe
+     * al menos un registro asociado en la tabla
+     * memoria_media_procesada.
+     *
+     * Las memorias se recuperan de más antigua a más reciente.
+     */
+    public function obtenerMemoriasMediasPendientes(
+        int $personajeId,
+        int $limite = 3
+    ): array {
+
+        if ($personajeId <= 0) {
+            throw new InvalidArgumentException(
+                'El identificador del personaje no es válido.'
+            );
+        }
+
+        if ($limite <= 0) {
+            throw new InvalidArgumentException(
+                'El límite de memorias debe ser mayor que cero.'
+            );
+        }
+
+        $sql = "
+            SELECT m.*
+            FROM app.memorias m
+            WHERE m.personaje_id = :personaje_id
+              AND m.tipo_memoria = 'medio'
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM app.memoria_media_procesada p
+                  WHERE p.memoria_media_id = m.id
+                    AND p.personaje_id = m.personaje_id
+              )
+            ORDER BY m.id ASC
+            LIMIT :limite
+        ";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->bindValue(
+            ':personaje_id',
+            $personajeId,
+            PDO::PARAM_INT
+        );
+
+        $consulta->bindValue(
+            ':limite',
+            $limite,
+            PDO::PARAM_INT
+        );
+
+        $consulta->execute();
+
+        return $consulta->fetchAll();
+    }
 
     /**
      * Obtiene el último mensaje incluido en una memoria media.
-     *
-     * Permite saber desde qué mensaje debemos continuar
-     * cuando generemos el siguiente resumen.
      *
      * Si todavía no hay resúmenes, devuelve 0.
      */
