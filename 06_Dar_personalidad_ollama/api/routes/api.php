@@ -60,3 +60,8 @@ $router->post(
     '/api/ollama/chat',
     [OllamaController::class, 'chat']
 );
+
+// Obtener un personaje por su identificador.
+$router->get(
+    '/api/personajes/{id}', 
+    [PersonajeController::class, 'obtenerPorId']);
