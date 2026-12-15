@@ -75,3 +75,9 @@ $router->post(
     '/api/mensajes',
     [MensajeController::class, 'enviar']
 );
+
+// Recuperar el historial de una conversación.
+$router->get(
+    '/api/mensajes',
+    [MensajeController::class, 'historial']
+);

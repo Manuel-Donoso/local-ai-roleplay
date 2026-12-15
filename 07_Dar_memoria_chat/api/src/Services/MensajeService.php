@@ -118,6 +118,44 @@ class MensajeService
         );
     }
 
+
+
+    /**
+     * Recupera mensajes anteriores a uno ya cargado.
+     *
+     * @param int $conversacionId
+     * @param int $antesDeId ID del mensaje más antiguo visible.
+     * @param int $limite Número máximo de mensajes.
+     * @return array
+     */
+    public function obtenerMensajesAnteriores(
+        int $conversacionId,
+        int $antesDeId,
+        int $limite = 10
+    ): array {
+        if ($antesDeId <= 0) {
+            throw new InvalidArgumentException(
+                'El identificador del mensaje no es válido.'
+            );
+        }
+
+        if ($limite <= 0) {
+            throw new InvalidArgumentException(
+                'El límite de mensajes debe ser mayor que cero.'
+            );
+        }
+
+        // Comprobar que la conversación está activa.
+        $this->obtenerConversacionActiva($conversacionId);
+
+        // Recuperar los mensajes anteriores desde PostgreSQL.
+        return $this->mensaje->obtenerAnteriores(
+            $conversacionId,
+            $antesDeId,
+            $limite
+        );
+    }
+
     /**
      * Procesa un mensaje completo del usuario.
      *
@@ -204,6 +242,22 @@ class MensajeService
             );
         }
 
+        // Temperatura configurada para este personaje.
+        $temperatura = filter_var(
+            $configuracion['temperatura'] ?? 0.8,
+            FILTER_VALIDATE_FLOAT
+        );
+
+        if (
+            $temperatura === false ||
+            $temperatura < 0 ||
+            $temperatura > 2
+        ) {
+            throw new RuntimeException(
+                'La temperatura del personaje no es válida. Debe estar entre 0 y 2.'
+            );
+        }
+
         // Número máximo de mensajes individuales que se enviarán.
         $limite = filter_var(
             $configuracion['mensajes_memoria_corta'] ?? 12,
@@ -262,12 +316,15 @@ class MensajeService
         }
 
         // ----------------------------------------------------
-        // 6. Enviar el contexto a Ollama.
+        // 6. Enviar el contexto y las opciones a Ollama.
         // ----------------------------------------------------
 
         $resultadoOllama = $this->ollama->chat(
             $modelo,
-            $mensajesOllama
+            $mensajesOllama,
+            [
+                'temperature' => $temperatura
+            ]
         );
 
         // Extraer el contenido de la respuesta.

@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
   const messageForm = document.getElementById("messageForm");
   const messageInput = document.getElementById("messageInput");
@@ -11,14 +10,22 @@ document.addEventListener("DOMContentLoaded", () => {
   const settingsButton = document.getElementById("settingsButton");
   const shareCharacterButton = document.getElementById("shareCharacterButton");
 
-  // Identificador temporal del personaje que vamos a cargar.
+  // Identificadores de la conversación y del personaje.
   const personajeId = 2;
+  const conversacionId = 2;
 
-  // Configuración que se rellenará desde PostgreSQL.
+  // Configuración visual del personaje.
   let characterConfig = null;
 
-  // Historial temporal de la conversación.
-  const conversationHistory = [];
+  // Estado del historial.
+  let historialCargado = false;
+  let cargandoAnteriores = false;
+  let hayMensajesAnteriores = true;
+  let primerMensajeId = null;
+  let permitirCargaAnteriores = false;
+
+  // Número de mensajes recuperados en cada petición.
+  const LIMITE_MENSAJES = 10;
 
   /**
    * Actualiza los elementos visuales del personaje.
@@ -36,7 +43,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sidebarSubtitle) sidebarSubtitle.textContent = cfg.subtitle;
     if (idBadge) idBadge.textContent = `ID: ${cfg.id}`;
 
-    // Actualizar las imágenes del personaje.
     if (cfg.avatar) {
       if (sidebarAvatar) {
         sidebarAvatar.src = cfg.avatar;
@@ -48,7 +54,6 @@ document.addEventListener("DOMContentLoaded", () => {
         headerAvatar.alt = `Avatar de ${cfg.name}`;
       }
 
-      // Actualizar el fondo de la interfaz.
       document.documentElement.style.setProperty(
         "--bg-wallpaper",
         `url("${cfg.avatar}")`,
@@ -62,16 +67,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /**
    * Convierte la ruta de una imagen en una URL absoluta.
-   *
-   * Las rutas almacenadas en PostgreSQL son relativas
-   * a la raíz pública de la web.
    */
   function obtenerRutaImagen(imagen) {
     if (!imagen?.ruta) return null;
 
-    const ruta = imagen.ruta.startsWith("/")
-      ? imagen.ruta
-      : `/${imagen.ruta}`;
+    const ruta = imagen.ruta.startsWith("/") ? imagen.ruta : `/${imagen.ruta}`;
 
     return new URL(ruta, window.location.origin).href;
   }
@@ -82,7 +82,6 @@ document.addEventListener("DOMContentLoaded", () => {
   async function cargarPersonaje() {
     try {
       const respuesta = await fetch(`/api/personajes/${personajeId}`);
-
       const data = await respuesta.json();
 
       if (!respuesta.ok || !data.success || !data.personaje) {
@@ -91,62 +90,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const personaje = data.personaje;
 
-      // PostgreSQL devuelve los campos JSONB como cadenas.
-      const configuracion =
-        typeof personaje.configuracion === "string"
-          ? JSON.parse(personaje.configuracion)
-          : personaje.configuracion || {};
-
-      // Recuperar las imágenes activas desde PostgreSQL.
       const imagenes = Array.isArray(personaje.imagenes)
         ? personaje.imagenes
         : [];
 
-      // Buscar la imagen principal (avatar).
       const imagenPrincipal = imagenes.find(
         (imagen) => imagen.tipo === "principal",
       );
 
-      // Buscar la imagen de referencia.
       const imagenReferencia = imagenes.find(
         (imagen) => imagen.tipo === "referencia",
       );
 
-      // Construir la configuración utilizada por el chat.
       characterConfig = {
         id: personaje.id,
         name: personaje.nombre,
         subtitle: "Conversación privada · PostgreSQL",
-
-        // Imágenes procedentes de PostgreSQL.
         avatar: obtenerRutaImagen(imagenPrincipal),
         referencia: obtenerRutaImagen(imagenReferencia),
-
-        modelo: configuracion.modelo || "qwen3.5:9b",
-        personalidad: personaje.system_prompt || "",
       };
 
-      if (!characterConfig.personalidad.trim()) {
-        throw new Error("El personaje no tiene un system_prompt configurado.");
-      }
-
-      // Inicializar el historial con la personalidad recuperada.
-      conversationHistory.length = 0;
-
-      conversationHistory.push({
-        role: "system",
-        content: characterConfig.personalidad,
-      });
-
-      // Actualizar la interfaz.
       syncCharacterUI(characterConfig);
 
       console.log("Personaje cargado desde PostgreSQL:", characterConfig);
-
-      console.log("Imágenes del personaje:", {
-        principal: characterConfig.avatar,
-        referencia: characterConfig.referencia,
-      });
 
       return true;
     } catch (error) {
@@ -161,6 +127,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  /**
+   * Ajusta automáticamente la altura del textarea.
+   */
   function autoResizeTextarea() {
     if (!messageInput) return;
 
@@ -168,6 +137,9 @@ document.addEventListener("DOMContentLoaded", () => {
     messageInput.style.height = `${messageInput.scrollHeight}px`;
   }
 
+  /**
+   * Obtiene la hora actual.
+   */
   function getCurrentTime() {
     return new Date().toLocaleTimeString("es-ES", {
       hour: "2-digit",
@@ -175,26 +147,50 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  /**
+   * Convierte la fecha de PostgreSQL a hora local.
+   */
+  function formatearHora(fecha) {
+    if (!fecha) return getCurrentTime();
+
+    const fechaISO = fecha.replace(" ", "T");
+    const fechaObjeto = new Date(fechaISO);
+
+    if (Number.isNaN(fechaObjeto.getTime())) {
+      return getCurrentTime();
+    }
+
+    return fechaObjeto.toLocaleTimeString("es-ES", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
+  /**
+   * Oculta el mensaje de conversación vacía.
+   */
   function hideEmptyState() {
     if (chatEmpty) chatEmpty.hidden = true;
   }
 
   function scrollToBottom() {
     if (!chatMessages) return;
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-  }
 
+    requestAnimationFrame(() => {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    });
+  }
   /**
-   * type: "user" | "dialogue" | "description" | "system"
+   * Crea el elemento visual de un mensaje.
+   *
+   * No lo inserta en el chat.
    */
-  function appendMessage({
+  function crearElementoMensaje({
     type = "dialogue",
     sender = characterConfig?.name || "Sistema",
     text = "",
     time = getCurrentTime(),
   }) {
-    hideEmptyState();
-
     const article = document.createElement("article");
     article.classList.add("message", `message-${type}`);
 
@@ -217,10 +213,214 @@ document.addEventListener("DOMContentLoaded", () => {
       article.appendChild(timeEl);
     }
 
+    return article;
+  }
+
+  /**
+   * Añade un mensaje al final de la conversación.
+   */
+  function appendMessage({
+    type = "dialogue",
+    sender = characterConfig?.name || "Sistema",
+    text = "",
+    time = getCurrentTime(),
+  }) {
+    hideEmptyState();
+
+    const article = crearElementoMensaje({
+      type,
+      sender,
+      text,
+      time,
+    });
+
     chatMessages.appendChild(article);
     scrollToBottom();
   }
 
+  /**
+   * Convierte un mensaje de PostgreSQL en un elemento visual.
+   */
+  function crearMensajeDesdeHistorial(mensaje) {
+    const esUsuario = mensaje.emisor_tipo === "usuario";
+
+    return crearElementoMensaje({
+      type: esUsuario ? "user" : "dialogue",
+      sender: esUsuario ? "" : characterConfig.name,
+      text: mensaje.contenido,
+      time: formatearHora(mensaje.creado_en),
+    });
+  }
+
+  /**
+   * Recupera los últimos 10 mensajes de la conversación.
+   */
+  async function cargarHistorial() {
+    try {
+      const respuesta = await fetch(
+        `/api/mensajes?conversacion_id=${conversacionId}`,
+      );
+
+      const data = await respuesta.json();
+
+      if (!respuesta.ok || !data.success) {
+        throw new Error(data.error || "No se pudo recuperar el historial.");
+      }
+
+      if (!Array.isArray(data.mensajes)) {
+        throw new Error("El historial recibido no tiene un formato válido.");
+      }
+
+      chatMessages
+        .querySelectorAll(".message")
+        .forEach((mensaje) => mensaje.remove());
+
+      data.mensajes.forEach((mensaje) => {
+        chatMessages.appendChild(crearMensajeDesdeHistorial(mensaje));
+      });
+
+      if (data.mensajes.length > 0) {
+        primerMensajeId = Number(data.mensajes[0].id);
+      } else {
+        primerMensajeId = null;
+        hayMensajesAnteriores = false;
+      }
+
+      hayMensajesAnteriores = data.mensajes.length === LIMITE_MENSAJES;
+
+      historialCargado = true;
+
+      if (data.mensajes.length === 0 && chatEmpty) {
+        chatEmpty.hidden = false;
+      }
+
+      console.log(
+        `Historial inicial recuperado: ${data.mensajes.length} mensajes.`,
+      );
+
+      scrollToBottom();
+
+      // Activar la paginación después de posicionar el chat al final.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          permitirCargaAnteriores = true;
+        });
+      });
+
+      return true;
+    } catch (error) {
+      console.error("Error al recuperar el historial:", error);
+
+      appendMessage({
+        type: "system",
+        text: `No se pudo recuperar el historial: ${error.message}`,
+      });
+
+      return false;
+    }
+  }
+
+  /**
+   * Recupera los 10 mensajes anteriores al primero visible.
+   *
+   * Los inserta al principio y conserva la posición del scroll.
+   */
+  async function cargarMensajesAnteriores() {
+    if (
+      !historialCargado ||
+      cargandoAnteriores ||
+      !hayMensajesAnteriores ||
+      primerMensajeId === null
+    ) {
+      return;
+    }
+
+    cargandoAnteriores = true;
+
+    // Guardar la posición actual del contenedor.
+    const alturaAnterior = chatMessages.scrollHeight;
+    const posicionAnterior = chatMessages.scrollTop;
+
+    try {
+      const respuesta = await fetch(
+        `/api/mensajes?conversacion_id=${conversacionId}&antes_de_id=${primerMensajeId}`,
+      );
+
+      const data = await respuesta.json();
+
+      if (!respuesta.ok || !data.success) {
+        throw new Error(
+          data.error || "No se pudieron recuperar los mensajes anteriores.",
+        );
+      }
+
+      if (!Array.isArray(data.mensajes)) {
+        throw new Error("Los mensajes anteriores tienen un formato inválido.");
+      }
+
+      if (data.mensajes.length === 0) {
+        hayMensajesAnteriores = false;
+        console.log("No quedan mensajes anteriores.");
+        return;
+      }
+
+      // Insertar los mensajes antiguos antes del primer mensaje visible.
+      const primerElemento = chatMessages.querySelector(".message");
+
+      const fragmento = document.createDocumentFragment();
+
+      data.mensajes.forEach((mensaje) => {
+        fragmento.appendChild(crearMensajeDesdeHistorial(mensaje));
+      });
+
+      if (primerElemento) {
+        chatMessages.insertBefore(fragmento, primerElemento);
+      } else {
+        chatMessages.appendChild(fragmento);
+      }
+
+      // Actualizar el ID más antiguo.
+      primerMensajeId = Number(data.mensajes[0].id);
+
+      // Si llegan menos de 10, hemos alcanzado el principio.
+      if (data.mensajes.length < LIMITE_MENSAJES) {
+        hayMensajesAnteriores = false;
+      }
+
+      // Restaurar la posición visual del usuario.
+      const alturaNueva = chatMessages.scrollHeight;
+
+      chatMessages.scrollTop =
+        posicionAnterior + (alturaNueva - alturaAnterior);
+
+      console.log(
+        `Mensajes anteriores recuperados: ${data.mensajes.length}. Primer ID: ${primerMensajeId}`,
+      );
+    } catch (error) {
+      console.error("Error al cargar mensajes anteriores:", error);
+
+      appendMessage({
+        type: "system",
+        text: `No se pudieron cargar los mensajes anteriores: ${error.message}`,
+      });
+    } finally {
+      cargandoAnteriores = false;
+    }
+  }
+
+  /**
+   * Detecta cuándo el usuario llega al principio del chat.
+   */
+  chatMessages?.addEventListener("scroll", () => {
+    if (!permitirCargaAnteriores) return;
+
+    if (chatMessages.scrollTop <= 50) {
+      cargarMensajesAnteriores();
+    }
+  });
+  /**
+   * Controla el indicador de escritura.
+   */
   function setTyping(isTyping) {
     if (!typingIndicator) return;
 
@@ -232,75 +432,60 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /**
-   * Envía el historial temporal a Ollama a través de PHP.
+   * Envía un mensaje a PHP.
+   *
+   * JavaScript solamente envía:
+   * - conversacion_id
+   * - contenido
    */
-  async function generateLocalReply(userText) {
+  async function enviarMensaje(contenido) {
     setTyping(true);
-
-    // Añadir el mensaje del usuario al historial.
-    conversationHistory.push({
-      role: "user",
-      content: userText,
-    });
 
     try {
       const inicio = performance.now();
 
-      const respuesta = await fetch("/api/ollama/chat", {
+      const respuesta = await fetch("/api/mensajes", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          modelo: characterConfig.modelo,
-          mensajes: conversationHistory,
+          conversacion_id: conversacionId,
+          contenido: contenido,
         }),
       });
 
       const data = await respuesta.json();
 
       if (!respuesta.ok || !data.success) {
-        throw new Error(data.error || "Error al comunicarse con Ollama.");
+        throw new Error(data.error || "No se pudo procesar el mensaje.");
       }
 
-      const contenido = data.respuesta?.message?.content;
+      const mensajePersonaje = data.mensaje_personaje;
 
-      if (!contenido) {
-        throw new Error("Ollama no devolvió contenido.");
+      if (!mensajePersonaje?.contenido) {
+        throw new Error(
+          "El servidor no ha devuelto la respuesta del personaje.",
+        );
       }
-
-      // Guardar la respuesta en el historial temporal.
-      conversationHistory.push({
-        role: "assistant",
-        content: contenido,
-      });
 
       appendMessage({
         type: "dialogue",
         sender: characterConfig.name,
-        text: contenido,
+        text: mensajePersonaje.contenido,
+        time: formatearHora(mensajePersonaje.creado_en),
       });
 
       const tiempoTotal = (performance.now() - inicio) / 1000;
 
-      console.log(`Tiempo de respuesta: ${tiempoTotal.toFixed(2)} segundos`);
+      console.log(
+        `Tiempo total de respuesta: ${tiempoTotal.toFixed(2)} segundos`,
+      );
 
-      // Mostrar métricas de generación en consola.
-      if (data.respuesta) {
-        console.table({
-          total_duration: data.respuesta.total_duration,
-          load_duration: data.respuesta.load_duration,
-          prompt_eval_duration: data.respuesta.prompt_eval_duration,
-          eval_duration: data.respuesta.eval_duration,
-          prompt_eval_count: data.respuesta.prompt_eval_count,
-          eval_count: data.respuesta.eval_count,
-        });
-      }
+      console.log("Mensaje guardado:", data.mensaje_usuario);
+      console.log("Respuesta guardada:", mensajePersonaje);
     } catch (error) {
-      console.error("Error al generar respuesta:", error);
-
-      // Retirar el mensaje del usuario del historial si falla la petición.
-      conversationHistory.pop();
+      console.error("Error al enviar el mensaje:", error);
 
       appendMessage({
         type: "system",
@@ -310,6 +495,10 @@ document.addEventListener("DOMContentLoaded", () => {
       setTyping(false);
     }
   }
+
+  // ----------------------------------------------------------
+  // EVENTOS DE LA INTERFAZ
+  // ----------------------------------------------------------
 
   messageInput?.addEventListener("input", autoResizeTextarea);
 
@@ -321,6 +510,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // Envío del formulario.
   messageForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -328,12 +518,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!text) return;
 
-    // Evitar enviar mensajes antes de cargar el personaje.
+    if (!historialCargado) {
+      appendMessage({
+        type: "system",
+        text: "Estamos recuperando la conversación. Espera un momento.",
+      });
+
+      return;
+    }
+
     if (!characterConfig) {
       appendMessage({
         type: "system",
         text: "El personaje todavía no está cargado.",
       });
+
       return;
     }
 
@@ -347,15 +546,21 @@ document.addEventListener("DOMContentLoaded", () => {
     messageInput.value = "";
     autoResizeTextarea();
 
-    await generateLocalReply(text);
+    await enviarMensaje(text);
   });
+
+  // ----------------------------------------------------------
+  // ACCIONES RÁPIDAS
+  // ----------------------------------------------------------
 
   document.querySelectorAll(".quick-action-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const action = btn.dataset.quickAction;
 
       if (action === "clear") {
-        chatMessages.querySelectorAll(".message").forEach((msg) => msg.remove());
+        chatMessages
+          .querySelectorAll(".message")
+          .forEach((msg) => msg.remove());
 
         if (chatEmpty) chatEmpty.hidden = false;
       } else if (action === "notes") {
@@ -369,6 +574,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // ----------------------------------------------------------
+  // LIBRO / NOTAS
+  // ----------------------------------------------------------
+
   bookButton?.addEventListener("click", () => {
     appendMessage({
       type: "system",
@@ -376,12 +585,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // ----------------------------------------------------------
+  // CONFIGURACIÓN
+  // ----------------------------------------------------------
+
   settingsButton?.addEventListener("click", () => {
     appendMessage({
       type: "system",
       text: "Configuración: conecta aquí tu modal de ajustes.",
     });
   });
+
+  // ----------------------------------------------------------
+  // COMPARTIR PERSONAJE
+  // ----------------------------------------------------------
 
   shareCharacterButton?.addEventListener("click", async () => {
     if (!characterConfig) return;
@@ -403,8 +620,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Inicializar la interfaz y cargar el personaje desde PostgreSQL.
-  autoResizeTextarea();
+  // ----------------------------------------------------------
+  // INICIALIZACIÓN
+  // ----------------------------------------------------------
 
-  cargarPersonaje();
+  async function inicializarChat() {
+    autoResizeTextarea();
+
+    const personajeCargado = await cargarPersonaje();
+
+    if (!personajeCargado) return;
+
+    await cargarHistorial();
+  }
+
+  inicializarChat();
 });

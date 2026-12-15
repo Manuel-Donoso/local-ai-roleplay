@@ -2,7 +2,7 @@
 
 /**
  * ============================================================
- * MINIPROYECTO 06 - SERVICIO OLLAMA
+ * MINIPROYECTO 07 - SERVICIO OLLAMA
  * ============================================================
  *
  * Gestiona la comunicación HTTP entre PHP y Ollama.
@@ -130,8 +130,7 @@ class OllamaService
     }
 
 
-
-        /**
+    /**
      * Obtiene los modelos instalados en Ollama.
      *
      * Utiliza el endpoint /api/tags.
@@ -198,7 +197,7 @@ class OllamaService
     }
 
 
-        /**
+    /**
      * Obtiene información detallada de un modelo.
      *
      * Utiliza el endpoint /api/show de Ollama.
@@ -293,7 +292,8 @@ class OllamaService
         return $datos;
     }
 
-        /**
+
+    /**
      * Genera una respuesta utilizando un modelo de Ollama.
      *
      * Utiliza el endpoint /api/generate.
@@ -397,26 +397,45 @@ class OllamaService
         return $datos;
     }
 
-    
-/**
- * Mantiene una conversación utilizando Ollama.
- *
- * Recibe un historial de mensajes y lo envía
- * al endpoint /api/chat.
- */
-public function chat(string $modelo, array $mensajes): array
-    {
+
+    /**
+     * Mantiene una conversación utilizando Ollama.
+     *
+     * Recibe un historial de mensajes y lo envía
+     * al endpoint /api/chat.
+     *
+     * @param string $modelo Nombre del modelo.
+     * @param array $mensajes Historial de mensajes.
+     * @param array $opciones Opciones adicionales del modelo.
+     *
+     * @return array Respuesta completa de Ollama.
+     *
+     * @throws OutOfBoundsException Si el modelo no existe.
+     * @throws RuntimeException Si Ollama no responde.
+     */
+    public function chat(
+        string $modelo,
+        array $mensajes,
+        array $opciones = []
+    ): array {
+
         // Preparamos la petición.
         $datos = [
             'model' => $modelo,
             'messages' => $mensajes,
             'stream' => false,
+
             // Desactivar el razonamiento interno del modelo.
-            'think' => false
+            'think' => false,
+
+            // Opciones adicionales, por ejemplo temperature.
+            'options' => $opciones
         ];
 
         // Inicializamos cURL.
-        $ch = curl_init($this->baseUrl . '/api/chat');
+        $ch = curl_init(
+            $this->baseUrl . '/api/chat'
+        );
 
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
@@ -436,7 +455,11 @@ public function chat(string $modelo, array $mensajes): array
         $respuesta = curl_exec($ch);
 
         // Recuperamos información HTTP.
-        $codigoHTTP = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $codigoHTTP = curl_getinfo(
+            $ch,
+            CURLINFO_HTTP_CODE
+        );
+
         $errorCurl = curl_error($ch);
 
         curl_close($ch);
@@ -463,7 +486,10 @@ public function chat(string $modelo, array $mensajes): array
         }
 
         // Decodificamos la respuesta JSON.
-        $resultado = json_decode($respuesta, true);
+        $resultado = json_decode(
+            $respuesta,
+            true
+        );
 
         if (!is_array($resultado)) {
             throw new RuntimeException(
@@ -471,7 +497,7 @@ public function chat(string $modelo, array $mensajes): array
             );
         }
 
-    return $resultado;
+        return $resultado;
     }
 
 }

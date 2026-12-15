@@ -198,4 +198,74 @@ class Mensaje
 
         return $consulta->fetchAll();
     }
+
+
+    /**
+     * Recupera mensajes anteriores a un identificador.
+     *
+     * Devuelve los mensajes en orden cronológico normal.
+     *
+     * @param int $conversacionId Identificador de la conversación.
+     * @param int $antesDeId ID del mensaje más antiguo cargado.
+     * @param int $limite Número máximo de mensajes.
+     * @return array Mensajes anteriores.
+     */
+    public function obtenerAnteriores(
+        int $conversacionId,
+        int $antesDeId,
+        int $limite
+    ): array {
+
+        $sql = "
+            SELECT
+                id,
+                conversacion_id,
+                emisor_tipo,
+                tipo_contenido,
+                contenido,
+                creado_en
+            FROM (
+                SELECT
+                    id,
+                    conversacion_id,
+                    emisor_tipo,
+                    tipo_contenido,
+                    contenido,
+                    creado_en
+                FROM app.mensajes
+                WHERE conversacion_id = :conversacion_id
+                  AND id < :antes_de_id
+                ORDER BY id DESC
+                LIMIT :limite
+            ) AS anteriores
+            ORDER BY id ASC
+        ";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->bindValue(
+            ':conversacion_id',
+            $conversacionId,
+            PDO::PARAM_INT
+        );
+
+        $consulta->bindValue(
+            ':antes_de_id',
+            $antesDeId,
+            PDO::PARAM_INT
+        );
+
+        $consulta->bindValue(
+            ':limite',
+            $limite,
+            PDO::PARAM_INT
+        );
+
+        $consulta->execute();
+
+        return $consulta->fetchAll();
+    }
+
+    
+    
 }

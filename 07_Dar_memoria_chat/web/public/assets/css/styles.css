@@ -368,7 +368,7 @@ body {
   background-position: center;
   background-repeat: no-repeat;
 
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 .chat-messages::-webkit-scrollbar {
