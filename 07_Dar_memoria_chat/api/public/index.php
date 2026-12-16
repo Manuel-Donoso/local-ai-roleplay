@@ -53,6 +53,8 @@ require_once __DIR__ . '/../src/Controllers/PersonajeController.php';
 // Mensaje
 require_once __DIR__ . '/../src/Controllers/MensajeController.php';
 
+// Memoria
+require_once __DIR__ . '/../src/Controllers/MemoriaController.php';
 
 // ------------------------------------------------------------
 // CREACIÓN DEL ROUTER

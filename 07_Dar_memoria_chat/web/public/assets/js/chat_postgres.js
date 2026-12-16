@@ -575,14 +575,169 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ----------------------------------------------------------
-  // LIBRO / NOTAS
+  // LIBRO / MEMORIAS LARGAS
   // ----------------------------------------------------------
 
-  bookButton?.addEventListener("click", () => {
-    appendMessage({
-      type: "system",
-      text: "Libro / notas: conecta aquí tu modal o panel de notas.",
-    });
+  const memoryModal = document.getElementById("memoryModal");
+  const closeMemoryModal = document.getElementById("closeMemoryModal");
+  const memoryStatus = document.getElementById("memoryStatus");
+  const memoryCategories = document.getElementById("memoryCategories");
+  const memoryTotal = document.getElementById("memoryTotal");
+
+  // Categorías disponibles para las memorias largas.
+  const categoriasMemoria = {
+    identidad: "Identidad",
+    preferencias: "Preferencias",
+    relaciones: "Relaciones",
+    acontecimientos: "Acontecimientos",
+    acuerdos: "Acuerdos",
+  };
+
+  /**
+   * Abre el modal y recupera las memorias del personaje.
+   */
+  async function abrirMemorias() {
+    if (!memoryModal) return;
+
+    memoryModal.hidden = false;
+    memoryModal.setAttribute("aria-hidden", "false");
+
+    memoryStatus.hidden = false;
+    memoryStatus.textContent = "Cargando memorias...";
+    memoryCategories.innerHTML = "";
+    memoryTotal.textContent = "0 memorias";
+
+    try {
+      const respuesta = await fetch(`/api/memorias/largas/${personajeId}`);
+
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok || !datos.success) {
+        throw new Error(
+          datos.error || "No se pudieron recuperar las memorias.",
+        );
+      }
+
+      memoryTotal.textContent = `${datos.total} ${datos.total === 1 ? "memoria" : "memorias"}`;
+
+      if (datos.memorias.length === 0) {
+        memoryStatus.textContent =
+          "Este personaje todavía no tiene memorias largas.";
+        return;
+      }
+
+      memoryStatus.hidden = true;
+
+      // Agrupar las memorias por categoría.
+      const grupos = {};
+
+      datos.memorias.forEach((memoria) => {
+        const categoria = memoria.categoria || "sin_categoria";
+
+        if (!grupos[categoria]) {
+          grupos[categoria] = [];
+        }
+
+        grupos[categoria].push(memoria);
+      });
+
+      // Mostrar las categorías en el orden establecido.
+      Object.entries(categoriasMemoria).forEach(([clave, nombre]) => {
+        const memorias = grupos[clave];
+
+        if (!memorias || memorias.length === 0) return;
+
+        const seccion = document.createElement("section");
+        seccion.className = "memory-category";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = nombre;
+
+        seccion.appendChild(titulo);
+
+        memorias.forEach((memoria) => {
+          const tarjeta = document.createElement("article");
+          tarjeta.className = "memory-card";
+
+          const contenido = document.createElement("p");
+          contenido.className = "memory-card-content";
+          contenido.textContent = memoria.contenido;
+
+          const importancia = document.createElement("span");
+          importancia.className = "memory-card-importance";
+          importancia.textContent = `Importancia: ${memoria.importancia}/10`;
+
+          tarjeta.append(contenido, importancia);
+          seccion.appendChild(tarjeta);
+        });
+
+        memoryCategories.appendChild(seccion);
+      });
+
+      // Mostrar también categorías desconocidas, si las hubiera.
+      Object.entries(grupos).forEach(([clave, memorias]) => {
+        if (categoriasMemoria[clave]) return;
+
+        const seccion = document.createElement("section");
+        seccion.className = "memory-category";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Otras memorias";
+
+        seccion.appendChild(titulo);
+
+        memorias.forEach((memoria) => {
+          const tarjeta = document.createElement("article");
+          tarjeta.className = "memory-card";
+
+          const contenido = document.createElement("p");
+          contenido.className = "memory-card-content";
+          contenido.textContent = memoria.contenido;
+
+          const importancia = document.createElement("span");
+          importancia.className = "memory-card-importance";
+          importancia.textContent = `Importancia: ${memoria.importancia}/10`;
+
+          tarjeta.append(contenido, importancia);
+          seccion.appendChild(tarjeta);
+        });
+
+        memoryCategories.appendChild(seccion);
+      });
+    } catch (error) {
+      console.error("Error al cargar las memorias:", error);
+
+      memoryStatus.hidden = false;
+      memoryStatus.textContent =
+        "No se pudieron cargar las memorias. Inténtalo de nuevo.";
+    }
+  }
+
+  /**
+   * Cierra el modal.
+   */
+  function cerrarMemorias() {
+    if (!memoryModal) return;
+
+    memoryModal.hidden = true;
+    memoryModal.setAttribute("aria-hidden", "true");
+  }
+
+  bookButton?.addEventListener("click", abrirMemorias);
+  closeMemoryModal?.addEventListener("click", cerrarMemorias);
+
+  // Cerrar al pulsar fuera de la ventana.
+  memoryModal?.addEventListener("click", (evento) => {
+    if (evento.target === memoryModal) {
+      cerrarMemorias();
+    }
+  });
+
+  // Cerrar al pulsar Escape.
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && !memoryModal?.hidden) {
+      cerrarMemorias();
+    }
   });
 
   // ----------------------------------------------------------

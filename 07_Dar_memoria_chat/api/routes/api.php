@@ -81,3 +81,13 @@ $router->get(
     '/api/mensajes',
     [MensajeController::class, 'historial']
 );
+
+// ------------------------------------------------------------
+// ENDPOINTS DE MEMORIAS
+// ------------------------------------------------------------
+
+// Recuperar las memorias largas de un personaje.
+$router->get(
+    '/api/memorias/largas/{personajeId}',
+    [MemoriaController::class, 'largas']
+);
