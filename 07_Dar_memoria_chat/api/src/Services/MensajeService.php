@@ -88,24 +88,8 @@ class MensajeService
             $contenido,
             $tipoContenido
         );
-// ----------------------------------------------------
-// 8. Comprobar y generar la memoria media.
-// ----------------------------------------------------
-
-try {
-    $this->memoria->procesarMemoriaMedia(
-        (int) $conversacion['personaje_id'],
-        $conversacionId,
-        $modelo
-    );
-} catch (Throwable $e) {
-    // Un fallo de memoria no debe impedir que el chat
-    // devuelva la respuesta que ya ha generado el personaje.
-    error_log(
-        'Error al generar memoria media: ' . $e->getMessage()
-    );
-}
     }
+
 
     /**
      * Recupera los últimos mensajes de una conversación.
@@ -371,7 +355,37 @@ try {
         );
 
         // ----------------------------------------------------
-        // 8. Devolver el resultado.
+        // 8. Comprobar y generar las memorias.
+        // ----------------------------------------------------
+
+        try {
+            // Intentar generar una memoria media.
+            $this->memoria->procesarMemoriaMedia(
+                (int) $conversacion['personaje_id'],
+                $conversacionId,
+                $modelo
+            );
+        } catch (Throwable $e) {
+            error_log(
+                'Error al generar memoria media: ' . $e->getMessage()
+            );
+        }
+
+        try {
+            // Intentar consolidar tres memorias medias
+            // en memorias largas.
+            $this->memoria->procesarMemoriaLarga(
+                (int) $conversacion['personaje_id'],
+                $modelo
+            );
+        } catch (Throwable $e) {
+            error_log(
+                'Error al generar memoria larga: ' . $e->getMessage()
+            );
+        }
+        
+        // ----------------------------------------------------
+        // 9. Devolver el resultado.
         // ----------------------------------------------------
 
         return [

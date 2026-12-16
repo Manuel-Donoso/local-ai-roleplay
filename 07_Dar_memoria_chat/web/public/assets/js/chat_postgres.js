@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Identificadores de la conversación y del personaje.
   const personajeId = 2;
-  const conversacionId = 2;
+  const conversacionId = 3;
 
   // Configuración visual del personaje.
   let characterConfig = null;

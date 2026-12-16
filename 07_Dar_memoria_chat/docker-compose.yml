@@ -140,6 +140,9 @@ services:
       # Permite que los demás contenedores accedan a Ollama.
       - OLLAMA_HOST=0.0.0.0:11434
 
+      # Establece el contexto predeterminado de los modelos.
+      - OLLAMA_CONTEXT_LENGTH=12288
+
     volumes:
       # Reutiliza los modelos descargados en el miniproyecto 01.
       # No se crea una segunda copia de los modelos.

@@ -414,23 +414,29 @@ class OllamaService
      * @throws RuntimeException Si Ollama no responde.
      */
     public function chat(
-        string $modelo,
-        array $mensajes,
-        array $opciones = []
+            string $modelo,
+            array $mensajes,
+            array $opciones = [],
+            string|array|null $formato = null
     ): array {
 
         // Preparamos la petición.
-        $datos = [
-            'model' => $modelo,
-            'messages' => $mensajes,
-            'stream' => false,
+    $datos = [
+                'model' => $modelo,
+                'messages' => $mensajes,
+                'stream' => false,
 
-            // Desactivar el razonamiento interno del modelo.
-            'think' => false,
+                // Desactivar el razonamiento interno del modelo.
+                'think' => false,
 
-            // Opciones adicionales, por ejemplo temperature.
-            'options' => $opciones
-        ];
+                // Opciones adicionales, por ejemplo temperature.
+                'options' => $opciones
+            ];
+
+            // Añadir formato de respuesta si se ha solicitado.
+        if ($formato !== null) {
+                $datos['format'] = $formato;
+            }
 
         // Inicializamos cURL.
         $ch = curl_init(
@@ -481,7 +487,10 @@ class OllamaService
         // Comprobamos errores HTTP.
         if ($codigoHTTP < 200 || $codigoHTTP >= 300) {
             throw new RuntimeException(
-                'Ollama devolvió un error HTTP: ' . $codigoHTTP
+                'Ollama devolvió un error HTTP: '
+                . $codigoHTTP
+                . '. Detalles: '
+                . $respuesta
             );
         }
 

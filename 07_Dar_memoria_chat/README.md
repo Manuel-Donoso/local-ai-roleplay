@@ -1,594 +1,320 @@
-# Miniproyecto 06 — Dar personalidad a Ollama
+# Miniproyecto 07 – Dar memoria al chat
 
 ## 1. Descripción
 
-Miniproyecto destinado a conectar Ollama con una interfaz web de chat y dar personalidad a los modelos mediante instrucciones de sistema (`system prompt`).
+Este miniproyecto implementa un sistema de memoria para el chat de rol, permitiendo que los personajes recuerden información de conversaciones anteriores y mantengan la continuidad de sus historias.
 
-Se implementan dos formas de configurar un personaje:
+El sistema utiliza **Ollama** para generar respuestas y procesar recuerdos, y **PostgreSQL con pgvector** para almacenar la información.
 
-- **JavaScript:** los datos del personaje se definen directamente en el archivo JS.
-- **PostgreSQL:** los datos del personaje se recuperan desde la base de datos mediante una API desarrollada en PHP.
-
-El modelo de lenguaje utilizado en las pruebas es `qwen3.5:9b`.
-
-El objetivo es separar el modelo de lenguaje de la personalidad del personaje, permitiendo utilizar distintos personajes sin tener que modificar Ollama.
-
----
+El objetivo es que cada personaje disponga de recuerdos persistentes, sin depender exclusivamente del historial de mensajes de la conversación actual.
 
 ## 2. Tecnologías utilizadas
 
-| Tecnología | Utilización |
-|---|---|
-| Docker Compose | Gestión de contenedores |
-| PHP 8.4 | API y lógica del servidor |
-| PostgreSQL 18 | Almacenamiento de personajes y datos |
-| pgvector | Extensión para futuros embeddings |
-| Ollama | Ejecución local de modelos LLM |
-| JavaScript | Interfaz y comunicación con la API |
-| HTML5 | Estructura de las interfaces |
-| CSS3 | Diseño de la interfaz |
-| Nginx | Servidor web y proxy inverso |
-| PDO | Conexión PHP con PostgreSQL |
-| cURL | Comunicación PHP con Ollama |
+- PHP: lógica de negocio y API.
+- JavaScript: comunicación con la API.
+- PostgreSQL 18: almacenamiento de conversaciones y memorias.
+- pgvector: soporte para almacenar vectores de representación.
+- Ollama: generación de respuestas y procesamiento de memorias.
+- Qwen 3.5 9B: modelo utilizado.
+- Docker Compose: ejecución de los servicios.
+- Bash y Python 3: automatización de pruebas.
 
----
+### Configuración de Ollama
 
-## 3. Arquitectura
+Se establece un contexto predeterminado de 12.288 tokens:
 
-La aplicación está organizada en varios servicios Docker:
-
-- **Nginx:** sirve la interfaz web y redirige las peticiones `/api/` hacia PHP.
-- **PHP Apache:** procesa las peticiones de la API.
-- **PostgreSQL:** almacena los personajes, configuraciones, imágenes, conversaciones y estructura de memorias.
-- **Ollama:** ejecuta los modelos de lenguaje.
-
-### Flujo de comunicación
-
-```text
-                    NAVEGADOR
-                        |
-                        |
-                     NGINX
-                        |
-              +---------+---------+
-              |                   |
-           WEB HTML             API PHP
-                                  |
-                         +--------+--------+
-                         |                 |
-                     PostgreSQL         Ollama
-                         |                 |
-                    Personajes          Modelo LLM
-                    Imágenes           qwen3.5:9b
-                    Conversaciones
-                    Memorias
+```yaml
+- OLLAMA_CONTEXT_LENGTH=12288
 ```
 
----
+Esta configuración permite procesar bloques de conversación más extensos durante la generación de memorias.
 
-## 4. Estructura del proyecto
+## 3. Arquitectura del sistema de memoria
 
-```text
-06_Dar_personalidad_ollama/
-│
-├── api/
-│   ├── Dockerfile
-│   │
-│   ├── public/
-│   │   ├── .htaccess
-│   │   └── index.php
-│   │
-│   ├── routes/
-│   │   └── api.php
-│   │
-│   └── src/
-│       ├── Controllers/
-│       │   ├── HealthController.php
-│       │   ├── MensajeController.php
-│       │   ├── OllamaController.php
-│       │   └── PersonajeController.php
-│       │
-│       ├── Core/
-│       │   ├── Respuesta.php
-│       │   └── Router.php
-│       │
-│       ├── Database/
-│       │   └── Conexion.php
-│       │
-│       ├── Models/
-│       │   └── Personaje.php
-│       │
-│       └── Services/
-│           ├── MensajeService.php
-│           ├── OllamaService.php
-│           └── PersonajeService.php
-│
-├── init/
-│
-├── Pruebas_Bruno/
-│
-├── web/
-│   ├── nginx/
-│   │   └── default.conf
-│   │
-│   └── public/
-│       ├── assets/
-│       │   ├── css/
-│       │   │   └── styles.css
-│       │   │
-│       │   ├── img/
-│       │   │   ├── pru1.jpg
-│       │   │   └── pru2.jpg
-│       │   │
-│       │   └── js/
-│       │       ├── app.js
-│       │       ├── chat_js.js
-│       │       └── chat_postgres.js
-│       │
-│       ├── pages/
-│       │   ├── chat.html
-│       │   ├── chat_js.html
-│       │   └── chat_postgres.html
-│       │
-│       └── index.html
-│
-├── .env
-├── docker-compose.yml
-├── listar_y_leer.sh
-└── README.md
-```
+El sistema se divide en tres niveles:
 
----
+### 3.1. Memoria corta
 
-## 5. Configuración de Ollama
+Contiene los últimos mensajes individuales de una conversación.
 
-Ollama se ejecuta en un contenedor Docker utilizando la imagen ROCm:
+Características:
 
-```text
-ollama/ollama:rocm
-```
+- Se mantiene separada para cada conversación.
+- Recupera los últimos mensajes almacenados en PostgreSQL.
+- Se utiliza como contexto inmediato para generar la siguiente respuesta.
+- No depende de un historial almacenado en memoria en JavaScript.
 
-La comunicación entre PHP y Ollama se realiza mediante la red interna de Docker.
+### 3.2. Memoria media
 
-Variable de entorno utilizada por PHP:
+Almacena resúmenes de bloques de conversación.
 
-```env
-OLLAMA_BASE_URL=http://ollama:11434
-OLLAMA_MODEL=qwen3.5:9b
-```
+Características:
 
-El servicio Ollama utiliza el puerto interno `11434`, publicado localmente en `127.0.0.1:11434`.
+- Se genera cada 20 mensajes nuevos.
+- Se tienen en cuenta tanto los mensajes del usuario como los del personaje.
+- Cada bloque termina siempre con una respuesta del personaje.
+- Cada memoria media pertenece a una conversación concreta.
+- Se conserva la relación con los identificadores de los mensajes originales.
 
-Los modelos se almacenan en un directorio externo al repositorio, configurado mediante `OLLAMA_DATA_PATH`.
+El resumen recoge información relevante para mantener la continuidad de la conversación: acontecimientos, decisiones, relaciones, preferencias y acuerdos.
 
-### Modelo utilizado
+### 3.3. Memoria larga
 
-```text
-qwen3.5:9b
-```
+Almacena recuerdos independientes y duraderos del personaje.
 
----
+Características:
 
-## 6. API de Ollama
+- Se comparte entre todas las conversaciones del mismo personaje.
+- Nunca se comparte entre personajes diferentes.
+- Se genera mediante la consolidación de tres memorias medias pendientes.
+- Puede contener varios recuerdos procedentes de una misma memoria media.
+- Varias memorias medias pueden contribuir a un mismo recuerdo largo.
+- Los recuerdos se pueden consultar conjuntamente.
 
-La comunicación con Ollama está centralizada en:
+Las cinco categorías permitidas son:
 
-```text
-api/src/Services/OllamaService.php
-```
+| Categoría         | Contenido                                              |
+| ----------------- | ------------------------------------------------------ |
+| `identidad`       | Identidad y características permanentes del personaje. |
+| `preferencias`    | Gustos, preferencias y aversiones.                     |
+| `relaciones`      | Relaciones con otros personajes y personas.            |
+| `acontecimientos` | Acontecimientos importantes vividos.                   |
+| `acuerdos`        | Promesas, compromisos y decisiones compartidas.        |
 
-Este servicio se encarga de realizar las peticiones HTTP mediante cURL.
+### 3.4. Consolidación de memoria larga
 
-### Endpoints implementados
+El procesamiento distingue tres operaciones:
 
-| Método | Endpoint | Función |
-|---|---|---|
-| GET | `/api/ollama/health` | Comprobar conexión con Ollama |
-| GET | `/api/ollama/modelos` | Listar modelos instalados |
-| GET | `/api/ollama/modelo/{nombre}` | Obtener información de un modelo |
-| POST | `/api/ollama/generar` | Generación mediante prompt |
-| POST | `/api/ollama/chat` | Conversación mediante historial |
+- **Crear:** cuando aparece un recuerdo importante que todavía no existe.
+- **Actualizar:** cuando cambia información de un recuerdo existente.
+- **Conservar:** cuando el recuerdo continúa siendo válido y no necesita modificaciones.
 
-### Diferencia entre generar y chat
+Cuando se actualiza un recuerdo, se conserva su identificador original.
 
-**Generar**
+No se realizan eliminaciones automáticas de recuerdos.
 
-Utiliza un prompt independiente:
+## 4. Relación entre memorias
+
+La memoria corta y media pertenecen a una conversación. La memoria larga pertenece al personaje.
+
+| Nivel | Relación     | Alcance               |
+| ----- | ------------ | --------------------- |
+| Corta | Conversación | Mensajes recientes    |
+| Media | Conversación | Resúmenes             |
+| Larga | Personaje    | Recuerdos compartidos |
+
+La tabla auxiliar `app.memoria_media_procesada` permite registrar qué memorias medias han participado en la consolidación de recuerdos largos.
+
+Su funcionamiento permite:
+
+- Relacionar una memoria media con varias memorias largas.
+- Relacionar varias memorias medias con una misma memoria larga.
+- Registrar una memoria media sin aportaciones a memoria larga mediante una relación con `NULL`.
+- Evitar procesar nuevamente una memoria media ya consolidada.
+- Impedir relaciones entre memorias pertenecientes a personajes diferentes.
+
+Se utilizan restricciones, claves foráneas y un trigger para mantener la integridad de estas relaciones.
+
+## 5. Flujo de funcionamiento del chat
+
+El procesamiento de un mensaje sigue este orden:
+
+1. JavaScript envía el identificador de la conversación y el contenido del mensaje.
+2. PHP comprueba que la conversación está activa y recupera sus datos.
+3. El mensaje del usuario se guarda en PostgreSQL.
+4. Se recupera la configuración y personalidad del personaje desde la base de datos.
+5. Se recuperan los mensajes recientes para construir el contexto.
+6. PHP envía el contexto a Ollama.
+7. Ollama genera la respuesta del personaje.
+8. La respuesta se guarda en PostgreSQL.
+9. Se comprueba si corresponde generar una nueva memoria media.
+10. Si hay tres memorias medias pendientes, se intenta consolidar la memoria larga.
+11. PHP devuelve la respuesta del personaje al navegador.
+
+### Gestión de errores
+
+La generación de memorias está separada del funcionamiento principal del chat.
+
+Si falla el procesamiento de una memoria:
+
+- Se registra el error mediante `error_log`.
+- No se pierde la respuesta generada por el personaje.
+- El usuario puede continuar conversando.
+- Las memorias pendientes permanecen disponibles para futuros intentos.
+
+Si Ollama falla durante la generación normal de una respuesta, el mensaje del usuario permanece guardado en PostgreSQL.
+
+## 6. Estructura de la base de datos
+
+### Tabla `app.mensajes`
+
+Almacena los mensajes individuales de las conversaciones.
+
+Entre sus campos se encuentran:
+
+- `id`
+- `conversacion_id`
+- `emisor_tipo`
+- `tipo_contenido`
+- `contenido`
+- `metadatos`
+- `creado_en`
+
+### Tabla `app.memorias`
+
+Almacena las memorias medias y largas.
+
+Campos principales:
+
+- `id`
+- `personaje_id`
+- `conversacion_id`
+- `tipo_memoria`
+- `categoria`
+- `contenido`
+- `importancia`
+- `mensaje_desde_id`
+- `mensaje_hasta_id`
+- `embedding`
+- `ultima_activacion`
+- `creado_en`
+
+El campo `tipo_memoria` distingue entre `medio` y `largo`.
+
+Las memorias medias tienen asociada una conversación. Las memorias largas pertenecen al personaje y utilizan `conversacion_id = NULL`.
+
+### Tabla `app.memoria_media_procesada`
+
+Registra las relaciones entre memorias medias y largas.
+
+Campos principales:
+
+- `id`
+- `memoria_media_id`
+- `memoria_larga_id`
+- `personaje_id`
+- `creado_en`
+
+La columna `memoria_larga_id` permite valores `NULL` cuando una memoria media no aporta ningún recuerdo duradero.
+
+## 7. API
+
+### Enviar un mensaje
+
+**POST** `/api/mensajes`
+
+Formato JSON:
 
 ```json
 {
-  "modelo": "qwen3.5:9b",
-  "prompt": "Hola, ¿quién eres?"
+  "conversacion_id": 3,
+  "contenido": "Hola, ¿cómo estás?"
 }
 ```
 
-Cada petición es independiente. El historial debe gestionarse externamente si se necesita continuidad.
+La respuesta incluye:
 
-**Chat**
+- `success`
+- `conversacion`
+- `mensaje_usuario`
+- `mensaje_personaje`
 
-Utiliza una lista de mensajes:
+### Recuperar el historial
 
-```json
-{
-  "modelo": "qwen3.5:9b",
-  "mensajes": [
-    {
-      "role": "system",
-      "content": "Eres Bruno. Respondes de forma seria y directa."
-    },
-    {
-      "role": "user",
-      "content": "Hola, ¿quién eres?"
-    },
-    {
-      "role": "assistant",
-      "content": "Soy Bruno."
-    },
-    {
-      "role": "user",
-      "content": "¿Cómo me llamo?"
-    }
-  ]
-}
-```
+**GET** `/api/mensajes?conversacion_id=3`
 
-El historial permite que el modelo tenga en cuenta los mensajes anteriores.
+Permite recuperar el historial de una conversación.
 
-### Optimización de generación
+## 8. Automatización de pruebas
 
-En `OllamaService.php`, el método `chat()` utiliza:
+Se incorpora el script:
 
-```php
-'think' => false
-```
+`probar_memoria.sh`
 
-Esta opción desactiva el razonamiento interno de Qwen en las pruebas realizadas.
+Permite enviar automáticamente mensajes a una conversación para probar el sistema de memoria.
 
-Con `qwen3.5:9b` se consiguió reducir el tiempo de respuesta de aproximadamente 24 segundos a menos de un segundo en una prueba concreta.
+Características:
 
-La velocidad depende del prompt, el hardware y la longitud de la respuesta.
+- Utiliza una conversación fija.
+- Dispone de diez mensajes diferentes.
+- Repite los mensajes cíclicamente.
+- Permite indicar el número de mensajes que se enviarán.
+- Espera la respuesta del personaje antes de continuar.
+- Muestra las respuestas en el terminal.
+- Comprueba que la API devuelve `success: true`.
+- Se detiene si ocurre un error.
 
----
+### Requisitos
 
-## 7. Personalidad mediante JavaScript
+- Bash.
+- curl.
+- Python 3.
 
-Archivo:
+No necesita instalar jq.
 
-```text
-web/public/assets/js/chat_js.js
-```
-
-En esta implementación, la configuración del personaje se define directamente en JavaScript.
-
-Ejemplo:
-
-```javascript
-const characterConfig = {
-    id: "LUCIAN-01",
-    name: "Lucian Beaumont",
-    subtitle: "Personaje de prueba",
-    avatar: "../assets/img/pru1.jpg",
-    modelo: "qwen3.5:9b",
-
-    personalidad: `
-        Eres Lucian Beaumont, un personaje de una historia interactiva.
-        Mantente siempre en el papel del personaje.
-        Responde exclusivamente en español de España.
-        Mantén la coherencia con los acontecimientos anteriores.
-        Nunca hables como un asistente de inteligencia artificial.
-        Participa activamente en la conversación y en la narración.
-        Responde de forma natural, directa y concisa.
-    `,
-};
-```
-
-El historial se mantiene temporalmente en JavaScript:
-
-```javascript
-const conversationHistory = [
-    {
-        role: "system",
-        content: characterConfig.personalidad
-    }
-];
-```
-
-Cada mensaje se añade al historial y se envía al endpoint:
-
-```text
-POST /api/ollama/chat
-```
-
-### Características
-
-- Personalidad definida desde JavaScript.
-- Selección del modelo desde la configuración.
-- Historial temporal de mensajes.
-- Comunicación con Ollama mediante PHP.
-- Respuestas mostradas en la interfaz.
-
----
-
-## 8. Personalidad mediante PostgreSQL
-
-Archivo:
-
-```text
-web/public/assets/js/chat_postgres.js
-```
-
-En esta implementación, el personaje se recupera desde PostgreSQL mediante la API PHP.
-
-El identificador utilizado durante las pruebas es:
-
-```javascript
-const personajeId = 2;
-```
-
-La petición se realiza mediante:
-
-```javascript
-const respuesta = await fetch(`/api/personajes/${personajeId}`);
-```
-
-La API devuelve los datos del personaje, incluyendo:
-
-- Identificador.
-- Nombre.
-- Descripción.
-- Apariencia.
-- Personalidad.
-- Forma de hablar.
-- Gustos.
-- Aficiones.
-- Historia personal.
-- System prompt.
-- Configuración.
-- Imágenes activas.
-
-### Configuración del personaje
-
-El modelo y otros parámetros se recuperan del campo JSONB `configuracion`.
-
-```javascript
-const configuracion =
-    typeof personaje.configuracion === "string"
-        ? JSON.parse(personaje.configuracion)
-        : personaje.configuracion || {};
-```
-
-La personalidad se obtiene directamente de:
-
-```javascript
-personaje.system_prompt
-```
-
-### Imágenes desde PostgreSQL
-
-Las imágenes se recuperan de la tabla:
-
-```text
-app.personajes_imagenes
-```
-
-Se diferencian tres tipos:
-
-| Tipo | Función |
-|---|---|
-| referencia | Imagen base para mantener la identidad visual |
-| principal | Avatar del personaje |
-| variante | Otras poses, expresiones, vestimentas o situaciones |
-
-El JavaScript busca la imagen principal:
-
-```javascript
-const imagenPrincipal = imagenes.find(
-    (imagen) => imagen.tipo === "principal"
-);
-```
-
-Y la imagen de referencia:
-
-```javascript
-const imagenReferencia = imagenes.find(
-    (imagen) => imagen.tipo === "referencia"
-);
-```
-
-Las rutas se convierten en URL absolutas para utilizarlas en la interfaz.
-
-El avatar y el fondo se actualizan automáticamente utilizando la imagen principal.
-
----
-
-## 9. Base de datos
-
-La aplicación utiliza PostgreSQL 18 y la extensión pgvector.
-
-Las tablas principales del diseño son:
-
-| Tabla | Responsabilidad |
-|---|---|
-| `personajes` | Datos y personalidad de los personajes |
-| `personajes_imagenes` | Imágenes asociadas a cada personaje |
-| `conversaciones` | Conversaciones de cada personaje |
-| `mensajes` | Mensajes de usuario y personaje |
-| `memorias` | Recuerdos de medio y largo plazo |
-
-### Personajes de prueba
-
-Se han creado dos personajes:
-
-| ID | Nombre |
-|---:|---|
-| 1 | Lira |
-| 2 | Lucian Beaumont |
-
-Lucian dispone de dos imágenes:
-
-| Tipo | Ruta |
-|---|---|
-| referencia | `assets/img/pru1.jpg` |
-| principal | `assets/img/pru2.jpg` |
-
-Las imágenes se almacenan como archivos en el directorio público. PostgreSQL únicamente guarda sus rutas y metadatos.
-
-### Memoria
-
-El diseño contempla tres niveles:
-
-- **Corta:** últimos N mensajes de la conversación.
-- **Media:** resúmenes de bloques de mensajes.
-- **Larga:** hechos y recuerdos duraderos del personaje.
-
-La estructura de base de datos está preparada para desarrollar estos niveles posteriormente. No forman parte de la funcionalidad terminada en este miniproyecto.
-
----
-
-## 10. Arranque del proyecto
+### Ejecución
 
 Desde la carpeta del proyecto:
 
 ```bash
-cd /mnt/DATOS_SSD/03_Proyectos/01_Docker/Desarrollando/chat_IA/06_Dar_personalidad_ollama
+chmod +x probar_memoria.sh
 ```
 
-Comprobar la configuración:
+Enviar 20 mensajes:
 
 ```bash
-docker compose config
+./probar_memoria.sh
 ```
 
-Consultar los servicios:
+Enviar una cantidad concreta:
 
 ```bash
-docker compose config --services
+./probar_memoria.sh 40
 ```
 
-Arrancar los contenedores:
+El script utiliza actualmente la conversación con identificador `3`. Si se quiere probar otra conversación, debe modificarse la variable `CONVERSACION_ID` del archivo.
 
-```bash
-docker compose up -d
-```
+## 9. Pruebas realizadas
 
-Comprobar su estado:
+Durante el desarrollo se han comprobado los siguientes aspectos:
 
-```bash
-docker compose ps
-```
+- Persistencia de mensajes en PostgreSQL.
+- Recuperación de mensajes recientes.
+- Generación de memorias medias.
+- Cierre de los bloques de memoria media en respuestas del personaje.
+- Recuperación de memorias medias pendientes.
+- Consolidación de tres memorias medias.
+- Creación de recuerdos largos independientes.
+- Actualización de recuerdos conservando sus identificadores.
+- Relaciones múltiples entre memorias medias y largas.
+- Registro de memorias medias sin aportaciones a memoria larga.
+- Integridad de las relaciones mediante claves foráneas y triggers.
+- Gestión de errores de generación de memorias.
+- Aumento del contexto de Ollama a 12.288 tokens.
+- Envío automatizado de mensajes mediante `probar_memoria.sh`.
+- Visualización de las respuestas del personaje durante las pruebas.
 
-Consultar los registros:
+## 10. Decisiones de diseño
 
-```bash
-docker compose logs -f
-```
+Se han establecido las siguientes reglas para mantener una arquitectura preparada para futuras ampliaciones:
 
-Detener los contenedores:
+1. PostgreSQL es la fuente de verdad de las conversaciones y las memorias.
+2. JavaScript no envía la personalidad ni la configuración del personaje.
+3. Las memorias medias se mantienen independientes por conversación.
+4. Las memorias largas son compartidas por todas las conversaciones del mismo personaje.
+5. No se comparten recuerdos entre personajes diferentes.
+6. Las memorias largas se almacenan como recuerdos independientes, no como un único resumen general.
+7. Las actualizaciones conservan los identificadores de los recuerdos.
+8. No se eliminan automáticamente recuerdos largos.
+9. Los errores de memoria no deben interrumpir el funcionamiento normal del chat.
+10. El diseño debe permitir incorporar varios personajes y múltiples conversaciones en el futuro.
 
-```bash
-docker compose down
-```
+## 11. Estado del miniproyecto
 
-No utilizar `docker compose down -v` salvo que se quiera eliminar también el almacenamiento persistente asociado a los volúmenes del proyecto.
+**Finalizado.**
 
----
+El sistema dispone de los tres niveles de memoria y de un mecanismo de consolidación de recuerdos largos.
 
-## 11. Acceso a la aplicación
+Se ha comprobado el funcionamiento mediante conversaciones reales con Ollama, consultas directas a PostgreSQL y pruebas automatizadas.
 
-Interfaz web:
-
-```text
-http://localhost:8082/
-```
-
-Chat original:
-
-```text
-http://localhost:8082/pages/chat.html
-```
-
-Chat con personalidad desde JavaScript:
-
-```text
-http://localhost:8082/pages/chat_js.html
-```
-
-Chat con personalidad desde PostgreSQL:
-
-```text
-http://localhost:8082/pages/chat_postgres.html
-```
-
-Comprobación de Ollama:
-
-```text
-http://localhost:8082/api/ollama/health
-```
-
-Comprobación del personaje Lucian:
-
-```text
-http://localhost:8082/api/personajes/2
-```
-
----
-
-## 12. Pruebas realizadas
-
-Las siguientes funcionalidades se han probado durante el desarrollo:
-
-- [x] Arranque de los servicios Docker.
-- [x] Comunicación entre PHP y Ollama.
-- [x] Comunicación entre PHP y PostgreSQL.
-- [x] Comprobación de la versión de Ollama.
-- [x] Listado de modelos instalados.
-- [x] Consulta de información de un modelo.
-- [x] Generación mediante `/api/ollama/generar`.
-- [x] Conversación mediante `/api/ollama/chat`.
-- [x] Envío de instrucciones de sistema (`system prompt`).
-- [x] Aplicación de personalidad a Lucian.
-- [x] Conversación manteniendo el historial en JavaScript.
-- [x] Recuperación de personajes desde PostgreSQL.
-- [x] Recuperación de la configuración del modelo.
-- [x] Recuperación de la personalidad desde PostgreSQL.
-- [x] Recuperación de imágenes desde PostgreSQL.
-- [x] Actualización automática del avatar y del fondo.
-- [x] Pruebas de conversación desde ambas interfaces.
-
----
-
-## 13. Limitaciones actuales
-
-Este miniproyecto se centra en la personalidad del personaje y la conexión con Ollama.
-
-Quedan fuera de su alcance:
-
-- Persistencia de mensajes en PostgreSQL desde el chat.
-- Recuperación del historial de conversaciones después de recargar la página.
-- Gestión de varias conversaciones desde la interfaz.
-- Memoria corta, media y larga funcional.
-- Generación automática de recuerdos.
-- Búsqueda semántica mediante embeddings.
-- Gestión de personajes desde una interfaz administrativa.
-- Gestión de imágenes desde ComfyUI o mediante subida desde el chat.
-
-**Importante:** en la versión `chat_postgres.js`, PostgreSQL proporciona los datos del personaje y sus imágenes, pero el historial de conversación sigue almacenándose temporalmente en JavaScript. Por tanto, al recargar la página se pierde.
-
----
-
-## 14. Resultado final
-
-Miniproyecto completado.
-
-Se ha conseguido conectar una interfaz web con Ollama y aplicar personalidad a un modelo de lenguaje mediante instrucciones de sistema.
-
-Se han implementado dos alternativas:
-
-1. Configuración del personaje directamente desde JavaScript.
-2. Recuperación del personaje desde PostgreSQL mediante una API PHP.
-
-También se ha preparado la estructura para almacenar personajes, imágenes, conversaciones, mensajes y memorias.
-
-La separación entre personaje, modelo de lenguaje e interfaz permite continuar ampliando el proyecto sin depender de una personalidad fija dentro del modelo.
-
-**Estado: FINALIZADO.**
+El proyecto queda preparado para integrarse con los siguientes desarrollos de la aplicación de rol.

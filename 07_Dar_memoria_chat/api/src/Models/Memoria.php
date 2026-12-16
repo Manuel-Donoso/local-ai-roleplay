@@ -367,4 +367,605 @@ class Memoria
 
         return (int) $consulta->fetchColumn();
     }
+
+    /**
+     * Guarda una consolidación completa de memoria larga.
+     *
+     * Crea o actualiza memorias largas y registra las relaciones
+     * con las memorias medias que han contribuido a ellas.
+     *
+     * Todas las operaciones se ejecutan dentro de una única
+     * transacción para evitar consolidaciones incompletas.
+     */
+    public function guardarConsolidacionMemoriaLarga(
+        int $personajeId,
+        array $memoriasMediasIds,
+        array $operaciones,
+        array $memoriasLargasOriginales
+    ): array {
+
+        if ($personajeId <= 0) {
+            throw new InvalidArgumentException(
+                'El identificador del personaje no es válido.'
+            );
+        }
+
+        if (!array_is_list($memoriasMediasIds)) {
+            throw new InvalidArgumentException(
+                'La lista de memorias medias no es válida.'
+            );
+        }
+
+        if (count($memoriasMediasIds) !== 3) {
+            throw new InvalidArgumentException(
+                'La consolidación necesita exactamente tres memorias medias.'
+            );
+        }
+
+        foreach ($memoriasMediasIds as $id) {
+            if (!is_int($id) || $id <= 0) {
+                throw new InvalidArgumentException(
+                    'Los identificadores de memorias medias no son válidos.'
+                );
+            }
+        }
+
+        $memoriasMediasIds = array_values(
+            array_unique($memoriasMediasIds)
+        );
+
+        if (count($memoriasMediasIds) !== 3) {
+            throw new InvalidArgumentException(
+                'Las tres memorias medias deben tener IDs diferentes.'
+            );
+        }
+
+        sort($memoriasMediasIds);
+
+        if (!array_is_list($operaciones)) {
+            throw new InvalidArgumentException(
+                'Las operaciones de consolidación no son válidas.'
+            );
+        }
+
+        if (!array_is_list($memoriasLargasOriginales)) {
+            throw new InvalidArgumentException(
+                'La lista de memorias largas originales no es válida.'
+            );
+        }
+
+        $idsMemoriasLargasOriginales = [];
+        $memoriasLargasOriginalesPorId = [];
+
+        foreach ($memoriasLargasOriginales as $memoria) {
+            if (
+                !is_array($memoria)
+                || count($memoria) !== 4
+                || !isset(
+                    $memoria['id'],
+                    $memoria['categoria'],
+                    $memoria['contenido'],
+                    $memoria['importancia']
+                )
+            ) {
+                throw new InvalidArgumentException(
+                    'La estructura de una memoria larga original no es válida.'
+                );
+            }
+
+            if (
+                !is_int($memoria['id'])
+                || $memoria['id'] <= 0
+                || !is_string($memoria['categoria'])
+                || !in_array(
+                    $memoria['categoria'],
+                    self::CATEGORIAS_MEMORIA_LARGA,
+                    true
+                )
+                || !is_string($memoria['contenido'])
+                || trim($memoria['contenido']) === ''
+                || !is_int($memoria['importancia'])
+                || $memoria['importancia'] < 1
+                || $memoria['importancia'] > 10
+            ) {
+                throw new InvalidArgumentException(
+                    'Los datos de una memoria larga original no son válidos.'
+                );
+            }
+
+            if (in_array(
+                $memoria['id'],
+                $idsMemoriasLargasOriginales,
+                true
+            )) {
+                throw new InvalidArgumentException(
+                    'Hay identificadores duplicados en las memorias largas originales.'
+                );
+            }
+
+            $idsMemoriasLargasOriginales[] = $memoria['id'];
+            $memoriasLargasOriginalesPorId[$memoria['id']] = $memoria;
+        }
+
+        $memoriasMediasProcesadas = [];
+        $memoriasLargasGuardadas = [];
+        $relacionesGuardadas = [];
+
+        $memoriasLargasActualizadas = [];
+
+        try {
+            $this->conexion->beginTransaction();
+            // Bloquear el personaje para evitar consolidaciones simultáneas.
+            // Solo se permite una consolidación activa por personaje.
+            $sqlPersonaje = "
+                SELECT id
+                FROM app.personajes
+                WHERE id = :personaje_id
+                FOR UPDATE
+            ";
+
+            $consulta = $this->conexion->prepare($sqlPersonaje);
+
+            $consulta->execute([
+                ':personaje_id' => $personajeId
+            ]);
+
+            if ($consulta->fetchColumn() === false) {
+                throw new RuntimeException(
+                    'El personaje de la consolidación no existe.'
+                );
+            }
+
+            // Crear parámetros individuales para las tres memorias.
+            $marcadores = [];
+            $parametros = [
+                ':personaje_id' => $personajeId
+            ];
+
+            foreach ($memoriasMediasIds as $indice => $id) {
+                $marcador = ':media_' . $indice;
+
+                $marcadores[] = $marcador;
+                $parametros[$marcador] = $id;
+            }
+
+            $listaMarcadores = implode(', ', $marcadores);
+
+            // Comprobar que las tres memorias medias pertenecen
+            // al personaje y bloquearlas durante la operación.
+            $sqlMedias = "
+                SELECT id
+                FROM app.memorias
+                WHERE id IN ($listaMarcadores)
+                  AND personaje_id = :personaje_id
+                  AND tipo_memoria = 'medio'
+                ORDER BY id
+                FOR UPDATE
+            ";
+
+            $consulta = $this->conexion->prepare($sqlMedias);
+            $consulta->execute($parametros);
+
+            $mediasEncontradas = array_map(
+                'intval',
+                $consulta->fetchAll(PDO::FETCH_COLUMN)
+            );
+
+            sort($mediasEncontradas);
+
+            if ($mediasEncontradas !== $memoriasMediasIds) {
+                throw new RuntimeException(
+                    'Alguna memoria media no existe o no pertenece al personaje.'
+                );
+            }
+
+            // Comprobar que ninguna memoria media ya fue procesada.
+            $sqlPendientes = "
+                SELECT 1
+                FROM app.memoria_media_procesada
+                WHERE memoria_media_id IN ($listaMarcadores)
+                  AND personaje_id = :personaje_id
+                LIMIT 1
+            ";
+
+            $consulta = $this->conexion->prepare($sqlPendientes);
+            $consulta->execute($parametros);
+
+            if ($consulta->fetchColumn() !== false) {
+                throw new RuntimeException(
+                    'Alguna memoria media ya ha sido procesada.'
+                );
+            }
+
+                        // Comprobar que las memorias largas originales
+            // no han cambiado desde que se consultaron.
+            if (!empty($idsMemoriasLargasOriginales)) {
+
+                $marcadoresLargas = [];
+                $parametrosLargas = [
+                    ':personaje_id' => $personajeId
+                ];
+
+                foreach (
+                    $idsMemoriasLargasOriginales as $indice => $id
+                ) {
+                    $marcador = ':larga_' . $indice;
+
+                    $marcadoresLargas[] = $marcador;
+                    $parametrosLargas[$marcador] = $id;
+                }
+
+                $listaMarcadoresLargas = implode(
+                    ', ',
+                    $marcadoresLargas
+                );
+
+                // Recuperar y bloquear las memorias largas originales.
+                $sqlLargas = "
+                    SELECT
+                        id,
+                        categoria,
+                        contenido,
+                        importancia
+                    FROM app.memorias
+                    WHERE id IN ($listaMarcadoresLargas)
+                      AND personaje_id = :personaje_id
+                      AND tipo_memoria = 'largo'
+                      AND conversacion_id IS NULL
+                    ORDER BY id
+                    FOR UPDATE
+                ";
+
+                $consulta = $this->conexion->prepare($sqlLargas);
+                $consulta->execute($parametrosLargas);
+
+                $largasActuales = $consulta->fetchAll(
+                    PDO::FETCH_ASSOC
+                );
+
+                // Si falta alguna memoria original, cancelar.
+                if (
+                    count($largasActuales)
+                    !== count($memoriasLargasOriginales)
+                ) {
+                    throw new RuntimeException(
+                        'Las memorias largas originales han cambiado o ya no existen.'
+                    );
+                }
+
+                // Preparar las memorias originales por su ID.
+                $originalesPorId = [];
+
+                foreach ($memoriasLargasOriginales as $original) {
+                    $originalesPorId[$original['id']] = $original;
+                }
+
+                // Comparar los datos actuales con los originales.
+                foreach ($largasActuales as $actual) {
+
+                    $id = (int) $actual['id'];
+                    $original = $originalesPorId[$id] ?? null;
+
+                    if (
+                        $original === null
+                        || $actual['categoria'] !== $original['categoria']
+                        || $actual['contenido'] !== $original['contenido']
+                        || (int) $actual['importancia']
+                            !== $original['importancia']
+                    ) {
+                        throw new RuntimeException(
+                            'Una memoria larga ha cambiado durante la consolidación. Es necesario volver a procesar las memorias medias.'
+                        );
+                    }
+                }
+            }
+            // Preparar las relaciones de cada memoria media.
+            $relaciones = [];
+
+            foreach ($memoriasMediasIds as $id) {
+                $relaciones[$id] = [];
+            }
+
+            // Procesar las operaciones de creación y actualización.
+            foreach ($operaciones as $operacion) {
+
+                if (!is_array($operacion)) {
+                    throw new InvalidArgumentException(
+                        'Una operación de consolidación no es válida.'
+                    );
+                }
+
+                $accion = $operacion['accion'] ?? null;
+                $categoria = $operacion['categoria'] ?? null;
+                $contenido = $operacion['contenido'] ?? null;
+                $importancia = $operacion['importancia'] ?? 5;
+                $mediasIds = $operacion['memorias_medias_ids'] ?? null;
+
+                if (
+                    !is_string($accion) ||
+                    !in_array($accion, ['crear', 'actualizar'], true)
+                ) {
+                    throw new InvalidArgumentException(
+                        'La acción de memoria larga no es válida.'
+                    );
+                }
+
+                // Validar los campos permitidos según la operación.
+                $camposPermitidos = [
+                    'accion',
+                    'categoria',
+                    'contenido',
+                    'importancia',
+                    'memorias_medias_ids'
+                ];
+
+                if ($accion === 'actualizar') {
+                    $camposPermitidos[] = 'id';
+                }
+
+                if (
+                    array_diff(
+                        array_keys($operacion),
+                        $camposPermitidos
+                    )
+                ) {
+                    throw new InvalidArgumentException(
+                        'La operación contiene campos no permitidos.'
+                    );
+                }
+
+                if (!is_string($categoria)) {
+                    throw new InvalidArgumentException(
+                        'La categoría de memoria larga no es válida.'
+                    );
+                }
+
+                $categoria = strtolower(trim($categoria));
+
+                if (!in_array(
+                    $categoria,
+                    self::CATEGORIAS_MEMORIA_LARGA,
+                    true
+                )) {
+                    throw new InvalidArgumentException(
+                        'La categoría de memoria larga no es válida.'
+                    );
+                }
+
+                if (!is_string($contenido)) {
+                    throw new InvalidArgumentException(
+                        'El contenido de la memoria larga no es válido.'
+                    );
+                }
+
+                $contenido = trim($contenido);
+
+                if ($contenido === '') {
+                    throw new InvalidArgumentException(
+                        'El contenido de la memoria larga está vacío.'
+                    );
+                }
+
+                if (
+                    !is_int($importancia) ||
+                    $importancia < 1 ||
+                    $importancia > 10
+                ) {
+                    throw new InvalidArgumentException(
+                        'La importancia debe estar entre 1 y 10.'
+                    );
+                }
+
+                if (
+                    !is_array($mediasIds) ||
+                    !array_is_list($mediasIds) ||
+                    empty($mediasIds)
+                ) {
+                    throw new InvalidArgumentException(
+                        'Cada memoria larga debe indicar sus memorias medias de origen.'
+                    );
+                }
+
+                foreach ($mediasIds as $mediaId) {
+                    if (
+                        !is_int($mediaId) ||
+                        !in_array($mediaId, $memoriasMediasIds, true)
+                    ) {
+                        throw new InvalidArgumentException(
+                            'Una operación contiene un ID de memoria media desconocido.'
+                        );
+                    }
+                }
+
+                $mediasIds = array_values(
+                    array_unique($mediasIds)
+                );
+
+                if ($accion === 'crear') {
+
+                    $sql = "
+                        INSERT INTO app.memorias (
+                            personaje_id,
+                            conversacion_id,
+                            tipo_memoria,
+                            categoria,
+                            contenido,
+                            importancia
+                        )
+                        VALUES (
+                            :personaje_id,
+                            NULL,
+                            'largo',
+                            :categoria,
+                            :contenido,
+                            :importancia
+                        )
+                        RETURNING *
+                    ";
+
+                    $consulta = $this->conexion->prepare($sql);
+
+                    $consulta->execute([
+                        ':personaje_id' => $personajeId,
+                        ':categoria' => $categoria,
+                        ':contenido' => $contenido,
+                        ':importancia' => $importancia
+                    ]);
+
+                } else {
+
+                    $memoriaId = $operacion['id'] ?? null;
+
+                    if (!is_int($memoriaId) || $memoriaId <= 0) {
+                        throw new InvalidArgumentException(
+                            'El ID de la memoria larga que se actualizará no es válido.'
+                        );
+                    }
+
+                    // Solo se pueden actualizar memorias largas
+                    // que Ollama recibió como contexto original.
+                    if (!in_array(
+                        $memoriaId,
+                        $idsMemoriasLargasOriginales,
+                        true
+                    )) {
+                        throw new InvalidArgumentException(
+                            'No se puede actualizar una memoria larga que no estaba incluida en el contexto original.'
+                        );
+                    }
+
+                    // No permitir actualizar dos veces la misma memoria.
+                    if (in_array(
+                        $memoriaId,
+                        $memoriasLargasActualizadas,
+                        true
+                    )) {
+                        throw new InvalidArgumentException(
+                            'Una memoria larga no puede actualizarse dos veces en la misma consolidación.'
+                        );
+                    }
+                    // Recuperar la memoria original que recibió Ollama.
+                    $memoriaOriginal = $memoriasLargasOriginalesPorId[$memoriaId];
+
+                    // Rechazar actualizaciones que no introduzcan ningún cambio.
+                    if (
+                        $categoria === $memoriaOriginal['categoria']
+                        && $contenido === $memoriaOriginal['contenido']
+                        && $importancia === $memoriaOriginal['importancia']
+                    ) {
+                        throw new InvalidArgumentException(
+                            'No se puede actualizar una memoria larga sin modificar sus datos.'
+                        );
+                    }
+                    $memoriasLargasActualizadas[] = $memoriaId;
+
+                    $sql = "
+                        UPDATE app.memorias
+                        SET
+                            categoria = :categoria,
+                            contenido = :contenido,
+                            importancia = :importancia
+                        WHERE id = :memoria_id
+                          AND personaje_id = :personaje_id
+                          AND tipo_memoria = 'largo'
+                          AND conversacion_id IS NULL
+                        RETURNING *
+                    ";
+
+                    $consulta = $this->conexion->prepare($sql);
+
+                    $consulta->execute([
+                        ':categoria' => $categoria,
+                        ':contenido' => $contenido,
+                        ':importancia' => $importancia,
+                        ':memoria_id' => $memoriaId,
+                        ':personaje_id' => $personajeId
+                    ]);
+                }
+
+                $memoriaLarga = $consulta->fetch(PDO::FETCH_ASSOC);
+
+                if (!$memoriaLarga) {
+                    throw new RuntimeException(
+                        'No se pudo guardar la memoria larga. Comprueba que existe y pertenece al personaje.'
+                    );
+                }
+
+                $memoriaLarga['id'] = (int) $memoriaLarga['id'];
+
+                $memoriasLargasGuardadas[] = $memoriaLarga;
+
+                foreach ($mediasIds as $mediaId) {
+                    $relaciones[$mediaId][] = $memoriaLarga['id'];
+                }
+            }
+
+            // Registrar todas las memorias medias como procesadas.
+            $sqlRelacion = "
+                INSERT INTO app.memoria_media_procesada (
+                    memoria_media_id,
+                    memoria_larga_id,
+                    personaje_id
+                )
+                VALUES (
+                    :memoria_media_id,
+                    :memoria_larga_id,
+                    :personaje_id
+                )
+                RETURNING *
+            ";
+
+            foreach ($relaciones as $mediaId => $largasIds) {
+
+                // Si no contribuyó a ninguna memoria larga,
+                // se registra una única relación NULL.
+                if (empty($largasIds)) {
+                    $largasIds = [null];
+                } else {
+                    $largasIds = array_values(
+                        array_unique($largasIds)
+                    );
+                }
+
+                foreach ($largasIds as $largaId) {
+
+                    $consulta = $this->conexion->prepare($sqlRelacion);
+
+                    $consulta->execute([
+                        ':memoria_media_id' => $mediaId,
+                        ':memoria_larga_id' => $largaId,
+                        ':personaje_id' => $personajeId
+                    ]);
+
+                    $relacion = $consulta->fetch(PDO::FETCH_ASSOC);
+
+                    if (!$relacion) {
+                        throw new RuntimeException(
+                            'No se pudo registrar una relación de memoria.'
+                        );
+                    }
+
+                    $relacionesGuardadas[] = $relacion;
+                }
+
+                $memoriasMediasProcesadas[] = $mediaId;
+            }
+
+            $this->conexion->commit();
+
+            return [
+                'memorias_medias_procesadas' => $memoriasMediasProcesadas,
+                'memorias_largas' => $memoriasLargasGuardadas,
+                'relaciones' => $relacionesGuardadas
+            ];
+
+        } catch (Throwable $e) {
+
+            if ($this->conexion->inTransaction()) {
+                $this->conexion->rollBack();
+            }
+
+            throw $e;
+        }
+    }
 }
