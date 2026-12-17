@@ -278,6 +278,123 @@ class Memoria
         return $consulta->fetchAll();
     }
 
+
+    /**
+     * Actualiza una memoria larga de un personaje.
+     *
+     * Comprueba que la memoria:
+     * - Existe.
+     * - Pertenece al personaje indicado.
+     * - Es de tipo largo.
+     * - No pertenece a ninguna conversación.
+     */
+    public function actualizarMemoriaLarga(
+        int $personajeId,
+        int $memoriaId,
+        string $contenido,
+        string $categoria,
+        int $importancia
+    ): ?array {
+
+        if ($personajeId <= 0 || $memoriaId <= 0) {
+            throw new InvalidArgumentException(
+                'Los identificadores no son válidos.'
+            );
+        }
+
+        if (trim($contenido) === '') {
+            throw new InvalidArgumentException(
+                'El contenido no puede estar vacío.'
+            );
+        }
+
+        $categoria = strtolower(trim($categoria));
+
+        if (!in_array(
+            $categoria,
+            self::CATEGORIAS_MEMORIA_LARGA,
+            true
+        )) {
+            throw new InvalidArgumentException(
+                'La categoría de memoria no es válida.'
+            );
+        }
+
+        if ($importancia < 1 || $importancia > 10) {
+            throw new InvalidArgumentException(
+                'La importancia debe estar entre 1 y 10.'
+            );
+        }
+
+        $sql = "
+            UPDATE app.memorias
+            SET
+                contenido = :contenido,
+                categoria = :categoria,
+                importancia = :importancia
+            WHERE id = :memoria_id
+              AND personaje_id = :personaje_id
+              AND tipo_memoria = 'largo'
+              AND conversacion_id IS NULL
+            RETURNING *
+        ";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->execute([
+            ':contenido' => trim($contenido),
+            ':categoria' => $categoria,
+            ':importancia' => $importancia,
+            ':memoria_id' => $memoriaId,
+            ':personaje_id' => $personajeId
+        ]);
+
+        $resultado = $consulta->fetch(PDO::FETCH_ASSOC);
+
+        return $resultado ?: null;
+    }
+
+
+
+    /**
+     * Elimina una memoria larga de un personaje.
+     *
+     * Solo permite eliminar memorias largas independientes,
+     * no memorias medias ni recuerdos de otros personajes.
+     */
+    public function eliminarMemoriaLarga(
+        int $personajeId,
+        int $memoriaId
+    ): bool {
+
+        if ($personajeId <= 0 || $memoriaId <= 0) {
+            throw new InvalidArgumentException(
+                'Los identificadores deben ser válidos.'
+            );
+        }
+
+        $sql = "
+            DELETE FROM app.memorias
+            WHERE id = :memoria_id
+              AND personaje_id = :personaje_id
+              AND tipo_memoria = 'largo'
+              AND conversacion_id IS NULL
+            RETURNING id
+        ";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->execute([
+            ':memoria_id' => $memoriaId,
+            ':personaje_id' => $personajeId
+        ]);
+
+        return $consulta->fetch(PDO::FETCH_ASSOC) !== false;
+    }
+
+
+
+
     /**
      * Recupera memorias medias pendientes de procesar.
      *
@@ -339,6 +456,8 @@ class Memoria
 
         return $consulta->fetchAll();
     }
+
+
 
     /**
      * Obtiene el último mensaje incluido en una memoria media.

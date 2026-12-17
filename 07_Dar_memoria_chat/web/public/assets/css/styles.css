@@ -1139,3 +1139,233 @@ body {
     padding: 12px 17px;
   }
 }
+
+/* ============================================================
+   FORMULARIO DE MEMORIAS MANUALES
+   ============================================================ */
+
+/* Botón para añadir memoria */
+
+.memory-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
+.memory-add-button {
+  padding: 10px 16px;
+
+  background: var(--accent);
+  color: white;
+
+  border: none;
+  border-radius: 9px;
+
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+
+.memory-add-button:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+/* Formulario */
+
+.memory-form {
+  margin-bottom: 24px;
+  padding: 20px;
+
+  background: rgba(124, 92, 255, 0.07);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.memory-form[hidden] {
+  display: none;
+}
+
+.memory-form h3 {
+  margin-bottom: 18px;
+
+  color: var(--accent-hover);
+  font-size: 1.05rem;
+}
+
+/* Campos */
+
+.memory-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  margin-bottom: 16px;
+}
+
+.memory-form-field label {
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.memory-form-field input,
+.memory-form-field select,
+.memory-form-field textarea {
+  width: 100%;
+  padding: 11px 12px;
+
+  background: var(--app-bg);
+  color: var(--text-main);
+
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 0.9rem;
+
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.memory-form-field textarea {
+  resize: vertical;
+  min-height: 110px;
+  line-height: 1.5;
+}
+
+.memory-form-field input:focus,
+.memory-form-field select:focus,
+.memory-form-field textarea:focus {
+  border-color: var(--accent);
+}
+
+.memory-form-field select option {
+  background: var(--app-bg);
+  color: var(--text-main);
+}
+
+/* Botones del formulario */
+
+.memory-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  margin-top: 20px;
+}
+
+.memory-form-actions button {
+  padding: 10px 17px;
+
+  border: none;
+  border-radius: 8px;
+
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    opacity 0.2s;
+}
+
+#saveMemoryButton {
+  background: var(--accent);
+  color: white;
+}
+
+#saveMemoryButton:hover {
+  background: var(--accent-hover);
+}
+
+#saveMemoryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#cancelMemoryButton {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+}
+
+#cancelMemoryButton:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Acciones de cada tarjeta */
+
+.memory-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.memory-edit-button {
+  padding: 7px 13px;
+
+  background: rgba(124, 92, 255, 0.13);
+  color: var(--accent-hover);
+
+  border: 1px solid rgba(124, 92, 255, 0.3);
+  border-radius: 7px;
+
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition: background 0.2s;
+}
+
+.memory-edit-button:hover {
+  background: rgba(124, 92, 255, 0.25);
+}
+
+/* Adaptación móvil */
+
+@media (max-width: 600px) {
+  .memory-form {
+    padding: 15px;
+  }
+
+  .memory-form-actions {
+    flex-direction: column;
+  }
+
+  .memory-form-actions button {
+    width: 100%;
+  }
+
+  .memory-add-button {
+    width: 100%;
+  }
+}
+
+/* BOTÓN ELIMINAR MEMORIA */
+.memory-card-actions {
+  gap: 8px;
+}
+
+.memory-delete-button {
+  padding: 7px 13px;
+  background: rgba(220, 60, 75, 0.1);
+  color: #e06b78;
+  border: 1px solid rgba(220, 60, 75, 0.3);
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.memory-delete-button:hover {
+  background: rgba(220, 60, 75, 0.22);
+  border-color: rgba(220, 60, 75, 0.5);
+}

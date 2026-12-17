@@ -91,3 +91,24 @@ $router->get(
     '/api/memorias/largas/{personajeId}',
     [MemoriaController::class, 'largas']
 );
+
+// Crear una memoria larga manual.
+$router->post(
+    '/api/memorias/largas/{personajeId}',
+    [MemoriaController::class, 'crear']
+);
+
+
+// Actualizar una memoria larga existente.
+$router->put(
+    '/api/memorias/largas/{personajeId}/{memoriaId}',
+    [MemoriaController::class, 'actualizar']
+);
+
+// Eliminar una memoria larga existente.
+$router->delete(
+    '/api/memorias/largas/{personajeId}/{memoriaId}',
+    [MemoriaController::class, 'eliminar']
+);
+
+

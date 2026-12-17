@@ -295,6 +295,67 @@
         </header>
 
         <div class="memory-modal-body">
+          <!-- Botón para crear una memoria manual -->
+          <div class="memory-actions">
+            <button
+              type="button"
+              id="addMemoryButton"
+              class="memory-add-button"
+            >
+              + Añadir memoria
+            </button>
+          </div>
+
+          <!-- Formulario para añadir o editar una memoria -->
+          <form id="memoryForm" class="memory-form" hidden>
+            <h3 id="memoryFormTitle">Añadir memoria</h3>
+
+            <div class="memory-form-field">
+              <label for="memoryCategory">Categoría</label>
+
+              <select id="memoryCategory" required>
+                <option value="identidad">Identidad</option>
+                <option value="preferencias">Preferencias</option>
+                <option value="relaciones">Relaciones</option>
+                <option value="acontecimientos">Acontecimientos</option>
+                <option value="acuerdos">Acuerdos</option>
+              </select>
+            </div>
+
+            <div class="memory-form-field">
+              <label for="memoryContent">Contenido</label>
+
+              <textarea
+                id="memoryContent"
+                rows="5"
+                placeholder="Escribe el recuerdo que quieres guardar..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="memory-form-field">
+              <label for="memoryImportance">Importancia (1-10)</label>
+
+              <input
+                type="number"
+                id="memoryImportance"
+                min="1"
+                max="10"
+                value="5"
+                required
+              />
+            </div>
+
+            <div class="memory-form-actions">
+              <button type="submit" id="saveMemoryButton">
+                Guardar memoria
+              </button>
+
+              <button type="button" id="cancelMemoryButton">Cancelar</button>
+            </div>
+          </form>
+
+          <!-- Estado de carga y mensajes -->
           <div
             class="memory-status"
             id="memoryStatus"
@@ -304,6 +365,7 @@
             Cargando memorias...
           </div>
 
+          <!-- Listado de memorias -->
           <div id="memoryCategories"></div>
         </div>
 

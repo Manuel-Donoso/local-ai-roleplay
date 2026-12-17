@@ -584,6 +584,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const memoryCategories = document.getElementById("memoryCategories");
   const memoryTotal = document.getElementById("memoryTotal");
 
+  // Elementos del formulario de memorias.
+  const addMemoryButton = document.getElementById("addMemoryButton");
+  const memoryForm = document.getElementById("memoryForm");
+  const memoryFormTitle = document.getElementById("memoryFormTitle");
+  const memoryCategory = document.getElementById("memoryCategory");
+  const memoryContent = document.getElementById("memoryContent");
+  const memoryImportance = document.getElementById("memoryImportance");
+  const saveMemoryButton = document.getElementById("saveMemoryButton");
+  const cancelMemoryButton = document.getElementById("cancelMemoryButton");
+
   // Categorías disponibles para las memorias largas.
   const categoriasMemoria = {
     identidad: "Identidad",
@@ -593,17 +603,116 @@ document.addEventListener("DOMContentLoaded", () => {
     acuerdos: "Acuerdos",
   };
 
+  // ID de la memoria que estamos editando.
+  // null significa que estamos creando una memoria nueva.
+  let memoriaEditandoId = null;
+
   /**
-   * Abre el modal y recupera las memorias del personaje.
+   * Muestra el formulario para crear una memoria.
    */
-  async function abrirMemorias() {
-    if (!memoryModal) return;
+  function mostrarFormularioNuevaMemoria() {
+    memoriaEditandoId = null;
 
-    memoryModal.hidden = false;
-    memoryModal.setAttribute("aria-hidden", "false");
+    memoryForm.reset();
 
+    memoryFormTitle.textContent = "Añadir memoria";
+    saveMemoryButton.textContent = "Guardar memoria";
+
+    memoryForm.hidden = false;
+    memoryStatus.hidden = true;
+
+    memoryContent.focus();
+  }
+
+  /**
+   * Muestra el formulario con los datos de una memoria existente.
+   */
+  function mostrarFormularioEdicion(memoria) {
+    memoriaEditandoId = memoria.id;
+
+    memoryForm.reset();
+
+    memoryFormTitle.textContent = "Editar memoria";
+    saveMemoryButton.textContent = "Guardar cambios";
+
+    memoryCategory.value = categoriasMemoria[memoria.categoria]
+      ? memoria.categoria
+      : "identidad";
+
+    memoryContent.value = memoria.contenido;
+    memoryImportance.value = memoria.importancia ?? 5;
+
+    memoryForm.hidden = false;
+    memoryStatus.hidden = true;
+
+    memoryContent.focus();
+  }
+
+  /**
+   * Oculta y limpia el formulario.
+   */
+  function cancelarFormularioMemoria() {
+    memoriaEditandoId = null;
+
+    memoryForm.reset();
+    memoryForm.hidden = true;
+
+    memoryFormTitle.textContent = "Añadir memoria";
+    saveMemoryButton.textContent = "Guardar memoria";
+  }
+
+  /**
+   * Crea la tarjeta visual de una memoria.
+   */
+  function crearTarjetaMemoria(memoria) {
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "memory-card";
+
+    const contenido = document.createElement("p");
+    contenido.className = "memory-card-content";
+    contenido.textContent = memoria.contenido;
+
+    const importancia = document.createElement("span");
+    importancia.className = "memory-card-importance";
+    importancia.textContent = `Importancia: ${memoria.importancia}/10`;
+
+    const acciones = document.createElement("div");
+    acciones.className = "memory-card-actions";
+
+    // Botón para editar la memoria.
+    const editarButton = document.createElement("button");
+    editarButton.type = "button";
+    editarButton.className = "memory-edit-button";
+    editarButton.textContent = "Editar";
+
+    editarButton.addEventListener("click", () => {
+      mostrarFormularioEdicion(memoria);
+    });
+
+    // Botón para eliminar la memoria.
+    const eliminarButton = document.createElement("button");
+    eliminarButton.type = "button";
+    eliminarButton.className = "memory-delete-button";
+    eliminarButton.textContent = "Eliminar";
+
+    eliminarButton.addEventListener("click", () => {
+      eliminarMemoria(memoria);
+    });
+
+    acciones.append(editarButton, eliminarButton);
+
+    tarjeta.append(contenido, importancia, acciones);
+
+    return tarjeta;
+  }
+
+  /**
+   * Recupera y muestra las memorias largas del personaje.
+   */
+  async function cargarMemorias() {
     memoryStatus.hidden = false;
     memoryStatus.textContent = "Cargando memorias...";
+
     memoryCategories.innerHTML = "";
     memoryTotal.textContent = "0 memorias";
 
@@ -618,9 +727,13 @@ document.addEventListener("DOMContentLoaded", () => {
         );
       }
 
-      memoryTotal.textContent = `${datos.total} ${datos.total === 1 ? "memoria" : "memorias"}`;
+      const memorias = Array.isArray(datos.memorias) ? datos.memorias : [];
 
-      if (datos.memorias.length === 0) {
+      memoryTotal.textContent = `${memorias.length} ${
+        memorias.length === 1 ? "memoria" : "memorias"
+      }`;
+
+      if (memorias.length === 0) {
         memoryStatus.textContent =
           "Este personaje todavía no tiene memorias largas.";
         return;
@@ -631,7 +744,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // Agrupar las memorias por categoría.
       const grupos = {};
 
-      datos.memorias.forEach((memoria) => {
+      memorias.forEach((memoria) => {
         const categoria = memoria.categoria || "sin_categoria";
 
         if (!grupos[categoria]) {
@@ -643,9 +756,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // Mostrar las categorías en el orden establecido.
       Object.entries(categoriasMemoria).forEach(([clave, nombre]) => {
-        const memorias = grupos[clave];
+        const memoriasCategoria = grupos[clave];
 
-        if (!memorias || memorias.length === 0) return;
+        if (!memoriasCategoria || memoriasCategoria.length === 0) {
+          return;
+        }
 
         const seccion = document.createElement("section");
         seccion.className = "memory-category";
@@ -655,27 +770,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         seccion.appendChild(titulo);
 
-        memorias.forEach((memoria) => {
-          const tarjeta = document.createElement("article");
-          tarjeta.className = "memory-card";
-
-          const contenido = document.createElement("p");
-          contenido.className = "memory-card-content";
-          contenido.textContent = memoria.contenido;
-
-          const importancia = document.createElement("span");
-          importancia.className = "memory-card-importance";
-          importancia.textContent = `Importancia: ${memoria.importancia}/10`;
-
-          tarjeta.append(contenido, importancia);
-          seccion.appendChild(tarjeta);
+        memoriasCategoria.forEach((memoria) => {
+          seccion.appendChild(crearTarjetaMemoria(memoria));
         });
 
         memoryCategories.appendChild(seccion);
       });
 
       // Mostrar también categorías desconocidas, si las hubiera.
-      Object.entries(grupos).forEach(([clave, memorias]) => {
+      Object.entries(grupos).forEach(([clave, memoriasCategoria]) => {
         if (categoriasMemoria[clave]) return;
 
         const seccion = document.createElement("section");
@@ -686,20 +789,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         seccion.appendChild(titulo);
 
-        memorias.forEach((memoria) => {
-          const tarjeta = document.createElement("article");
-          tarjeta.className = "memory-card";
-
-          const contenido = document.createElement("p");
-          contenido.className = "memory-card-content";
-          contenido.textContent = memoria.contenido;
-
-          const importancia = document.createElement("span");
-          importancia.className = "memory-card-importance";
-          importancia.textContent = `Importancia: ${memoria.importancia}/10`;
-
-          tarjeta.append(contenido, importancia);
-          seccion.appendChild(tarjeta);
+        memoriasCategoria.forEach((memoria) => {
+          seccion.appendChild(crearTarjetaMemoria(memoria));
         });
 
         memoryCategories.appendChild(seccion);
@@ -714,15 +805,145 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /**
+   * Elimina una memoria larga del personaje.
+   */
+  async function eliminarMemoria(memoria) {
+    const confirmar = window.confirm(
+      "¿Seguro que quieres eliminar esta memoria? Esta acción no se puede deshacer.",
+    );
+
+    if (!confirmar) {
+      return;
+    }
+
+    try {
+      const respuesta = await fetch(
+        `/api/memorias/largas/${personajeId}/${memoria.id}`,
+        {
+          method: "DELETE",
+        },
+      );
+
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok || !datos.success) {
+        throw new Error(datos.error || "No se pudo eliminar la memoria.");
+      }
+
+      // Actualizar el listado después de eliminar.
+      await cargarMemorias();
+    } catch (error) {
+      console.error("Error al eliminar la memoria:", error);
+
+      memoryStatus.hidden = false;
+      memoryStatus.textContent =
+        error.message || "No se pudo eliminar la memoria.";
+    }
+  }
+
+  /**
+   * Abre el modal y recupera las memorias del personaje.
+   */
+  async function abrirMemorias() {
+    if (!memoryModal) return;
+
+    cancelarFormularioMemoria();
+
+    memoryModal.hidden = false;
+    memoryModal.setAttribute("aria-hidden", "false");
+
+    await cargarMemorias();
+  }
+
+  /**
+   * Guarda una memoria nueva o actualiza una existente.
+   */
+  async function guardarMemoria(evento) {
+    evento.preventDefault();
+
+    const contenido = memoryContent.value.trim();
+    const categoria = memoryCategory.value;
+    const importancia = Number(memoryImportance.value);
+
+    if (!contenido) {
+      memoryContent.focus();
+      return;
+    }
+
+    if (!Number.isInteger(importancia) || importancia < 1 || importancia > 10) {
+      memoryImportance.focus();
+      return;
+    }
+
+    const memoria = {
+      categoria,
+      contenido,
+      importancia,
+    };
+
+    const editando = memoriaEditandoId !== null;
+
+    const url = editando
+      ? `/api/memorias/largas/${personajeId}/${memoriaEditandoId}`
+      : `/api/memorias/largas/${personajeId}`;
+
+    const metodo = editando ? "PUT" : "POST";
+
+    saveMemoryButton.disabled = true;
+    saveMemoryButton.textContent = "Guardando...";
+
+    try {
+      const respuesta = await fetch(url, {
+        method: metodo,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(memoria),
+      });
+
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok || !datos.success) {
+        throw new Error(datos.error || "No se pudo guardar la memoria.");
+      }
+
+      cancelarFormularioMemoria();
+
+      await cargarMemorias();
+    } catch (error) {
+      console.error("Error al guardar la memoria:", error);
+
+      memoryStatus.hidden = false;
+      memoryStatus.textContent = `No se pudo guardar la memoria: ${error.message}`;
+    } finally {
+      saveMemoryButton.disabled = false;
+      saveMemoryButton.textContent =
+        memoriaEditandoId === null ? "Guardar memoria" : "Guardar cambios";
+    }
+  }
+
+  /**
    * Cierra el modal.
    */
   function cerrarMemorias() {
     if (!memoryModal) return;
 
+    cancelarFormularioMemoria();
+
     memoryModal.hidden = true;
     memoryModal.setAttribute("aria-hidden", "true");
   }
 
+  // Abrir el formulario para crear una memoria.
+  addMemoryButton?.addEventListener("click", mostrarFormularioNuevaMemoria);
+
+  // Guardar una memoria nueva o modificada.
+  memoryForm?.addEventListener("submit", guardarMemoria);
+
+  // Cancelar la creación o edición.
+  cancelMemoryButton?.addEventListener("click", cancelarFormularioMemoria);
+
+  // Eventos del modal.
   bookButton?.addEventListener("click", abrirMemorias);
   closeMemoryModal?.addEventListener("click", cerrarMemorias);
 
