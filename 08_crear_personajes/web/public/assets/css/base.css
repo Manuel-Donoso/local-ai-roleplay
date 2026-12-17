@@ -1,0 +1,587 @@
+/* ============================================================
+   BASE.CSS — Estilos globales reutilizables
+   ============================================================ */
+
+/* ---------- Reset ---------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+}
+
+/* ---------- Variables ---------- */
+:root {
+  --bg-wallpaper: url("../img/pru2.jpg");
+  --app-bg: #121114;
+  --header-bg: rgba(24, 21, 20, 0.78);
+  --panel-bg: rgba(24, 21, 20, 0.84);
+  --bubble-ai-bg: rgba(66, 41, 37, 0.86);
+  --bubble-user-bg: rgba(88, 64, 156, 0.88);
+  --bubble-desc-bg: rgba(34, 30, 29, 0.82);
+  --text-main: #f3efec;
+  --text-muted: #c7bdb8;
+  --accent: #7c5cff;
+  --accent-hover: #8f72ff;
+  --accent-warm: #a65a4e;
+  --accent-warm-hover: #be6a5d;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+}
+
+body {
+  background-color: var(--app-bg);
+  color: var(--text-main);
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ============================================================
+   COMPONENTES REUTILIZABLES
+   ============================================================ */
+
+/* ---------- Icon button ---------- */
+.icon-button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background-color: transparent;
+  color: var(--text-main);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    transform 0.15s;
+}
+
+.icon-button:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.icon-button:active {
+  transform: scale(0.95);
+}
+
+/* ---------- Badges / pills ---------- */
+.badge-chip {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #f3efec;
+  background-color: rgba(20, 18, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+}
+
+.tag-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #ece6e3;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* ============================================================
+   CONTENIDO MARKDOWN (reutilizable en cualquier vista)
+   ============================================================ */
+
+.message-content p {
+  margin: 0 0 8px;
+}
+
+.message-content p:last-child {
+  margin-bottom: 0;
+}
+
+.message-content h1,
+.message-content h2,
+.message-content h3,
+.message-content h4,
+.message-content h5,
+.message-content h6 {
+  margin: 12px 0 8px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.message-content h1 { font-size: 1.35rem; }
+.message-content h2 { font-size: 1.2rem; }
+.message-content h3 { font-size: 1.08rem; }
+
+.message-content ul,
+.message-content ol {
+  margin: 8px 0;
+  padding-left: 24px;
+}
+
+.message-content li {
+  margin-bottom: 4px;
+}
+
+.message-content li:last-child {
+  margin-bottom: 0;
+}
+
+.message-content strong { font-weight: 700; }
+.message-content em { font-style: italic; }
+.message-content del { text-decoration: line-through; }
+
+.message-content code {
+  font-family: "Courier New", monospace;
+  font-size: 0.88em;
+  background-color: rgba(0, 0, 0, 0.28);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.message-content pre {
+  margin: 10px 0;
+  padding: 12px;
+  overflow-x: auto;
+  background-color: #151313;
+  color: #f1f1f1;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.message-content pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.85rem;
+  white-space: pre;
+}
+
+.message-content blockquote {
+  margin: 8px 0;
+  padding: 6px 12px;
+  border-left: 3px solid #f4b8ae;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #e4dcd8;
+}
+
+.message-content hr {
+  margin: 12px 0;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* ---------- Tablas markdown ---------- */
+.markdown-table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  margin: 10px 0;
+  overflow-x: auto;
+  border-radius: 8px;
+}
+
+.markdown-table {
+  width: 100%;
+  min-width: 320px;
+  border-collapse: collapse;
+  background-color: rgba(25, 22, 22, 0.9);
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+.markdown-table th {
+  padding: 10px 12px;
+  background-color: rgba(166, 90, 78, 0.35);
+  color: #fce4df;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.markdown-table td {
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  vertical-align: top;
+}
+
+.markdown-table tbody tr:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.markdown-table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 600px) {
+  .markdown-table {
+    font-size: 0.82rem;
+  }
+
+  .markdown-table th,
+  .markdown-table td {
+    padding: 7px 9px;
+  }
+}
+
+/* ============================================================
+   MODAL DE MEMORIAS (reutilizable)
+   ============================================================ */
+
+.memory-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+.memory-modal[hidden] { display: none; }
+
+.memory-modal-content {
+  width: 100%;
+  max-width: 760px;
+  max-height: 85vh;
+  max-height: 85dvh;
+
+  display: flex;
+  flex-direction: column;
+
+  background: #1c191b;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.memory-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+
+  padding: 22px 24px;
+  background: rgba(124, 92, 255, 0.09);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.memory-modal-header h2 {
+  color: var(--text-main);
+  font-size: 1.35rem;
+  margin-bottom: 5px;
+}
+
+.memory-modal-header p {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.memory-modal-close {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+
+  font-size: 1.7rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.memory-modal-close:hover {
+  background: var(--accent-warm);
+}
+
+.memory-modal-body {
+  padding: 22px 24px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.memory-status {
+  padding: 24px 12px;
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 0.95rem;
+}
+
+.memory-category {
+  margin-bottom: 26px;
+}
+
+.memory-category h3 {
+  margin-bottom: 12px;
+  padding-bottom: 9px;
+
+  color: var(--accent-hover);
+  font-size: 1.05rem;
+  font-weight: 600;
+
+  border-bottom: 1px solid rgba(124, 92, 255, 0.3);
+}
+
+.memory-card {
+  margin-bottom: 10px;
+  padding: 15px 17px;
+
+  background: var(--bubble-ai-bg);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent-warm);
+  border-radius: 10px;
+}
+
+.memory-card-content {
+  color: var(--text-main);
+  font-size: 0.94rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.memory-card-importance {
+  display: block;
+  margin-top: 11px;
+
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-align: right;
+}
+
+.memory-modal-footer {
+  padding: 13px 24px;
+  background: rgba(255, 255, 255, 0.025);
+  border-top: 1px solid var(--border-subtle);
+
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .memory-modal { padding: 10px; }
+
+  .memory-modal-content {
+    max-height: 92vh;
+    max-height: 92dvh;
+    border-radius: 14px;
+  }
+
+  .memory-modal-header { padding: 17px; }
+  .memory-modal-header h2 { font-size: 1.15rem; }
+  .memory-modal-body { padding: 17px; }
+  .memory-modal-footer { padding: 12px 17px; }
+}
+
+/* ============================================================
+   FORMULARIO DE MEMORIAS MANUALES
+   ============================================================ */
+
+.memory-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
+.memory-add-button {
+  padding: 10px 16px;
+
+  background: var(--accent);
+  color: white;
+
+  border: none;
+  border-radius: 9px;
+
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+
+.memory-add-button:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.memory-form {
+  margin-bottom: 24px;
+  padding: 20px;
+
+  background: rgba(124, 92, 255, 0.07);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.memory-form[hidden] { display: none; }
+
+.memory-form h3 {
+  margin-bottom: 18px;
+  color: var(--accent-hover);
+  font-size: 1.05rem;
+}
+
+.memory-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+
+.memory-form-field label {
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.memory-form-field input,
+.memory-form-field select,
+.memory-form-field textarea {
+  width: 100%;
+  padding: 11px 12px;
+
+  background: var(--app-bg);
+  color: var(--text-main);
+
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 0.9rem;
+
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.memory-form-field textarea {
+  resize: vertical;
+  min-height: 110px;
+  line-height: 1.5;
+}
+
+.memory-form-field input:focus,
+.memory-form-field select:focus,
+.memory-form-field textarea:focus {
+  border-color: var(--accent);
+}
+
+.memory-form-field select option {
+  background: var(--app-bg);
+  color: var(--text-main);
+}
+
+.memory-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.memory-form-actions button {
+  padding: 10px 17px;
+
+  border: none;
+  border-radius: 8px;
+
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    opacity 0.2s;
+}
+
+#saveMemoryButton {
+  background: var(--accent);
+  color: white;
+}
+
+#saveMemoryButton:hover { background: var(--accent-hover); }
+
+#saveMemoryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#cancelMemoryButton {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+}
+
+#cancelMemoryButton:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.memory-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.memory-edit-button {
+  padding: 7px 13px;
+
+  background: rgba(124, 92, 255, 0.13);
+  color: var(--accent-hover);
+
+  border: 1px solid rgba(124, 92, 255, 0.3);
+  border-radius: 7px;
+
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition: background 0.2s;
+}
+
+.memory-edit-button:hover {
+  background: rgba(124, 92, 255, 0.25);
+}
+
+.memory-delete-button {
+  padding: 7px 13px;
+  background: rgba(220, 60, 75, 0.1);
+  color: #e06b78;
+  border: 1px solid rgba(220, 60, 75, 0.3);
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.memory-delete-button:hover {
+  background: rgba(220, 60, 75, 0.22);
+  border-color: rgba(220, 60, 75, 0.5);
+}
+
+@media (max-width: 600px) {
+  .memory-form { padding: 15px; }
+  .memory-form-actions { flex-direction: column; }
+  .memory-form-actions button { width: 100%; }
+  .memory-add-button { width: 100%; }
+}

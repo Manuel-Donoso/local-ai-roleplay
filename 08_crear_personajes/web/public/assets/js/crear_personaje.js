@@ -1,0 +1,485 @@
+/* ============================================================
+   crear_personaje.js
+   Lógica completa de la página de creación de personaje:
+   - Toggle Subir / Generar (imagen principal)
+   - Previsualización de la ficha (nombre / descripción)
+   - Imagen principal: subir archivo o generar con ComfyUI
+   - Imágenes secundarias opcionales (se desbloquean con principal)
+   - Prompts autogenerados desde los campos del personaje
+   - Backend simulado (sustituir requestComfyImages por fetch real)
+   ============================================================ */
+
+(() => {
+  "use strict";
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => document.querySelectorAll(sel);
+
+  /* ============================================================
+     1) Toggle Subir / Generar (imagen principal)
+     ============================================================ */
+
+  const toggleButtons = $$(".toggle-btn");
+  const panels = $$(".image-panel");
+
+  toggleButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.mode;
+
+      toggleButtons.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", active);
+      });
+
+      // Solo afecta a los paneles principales (no al de secundarias)
+      panels.forEach((p) => {
+        if (p.classList.contains("image-panel--secondary")) return;
+        p.hidden = p.dataset.panel !== mode;
+      });
+    });
+  });
+
+  /* ============================================================
+     2) Previsualización de la ficha (nombre / descripción)
+     ============================================================ */
+
+  const nombreInput = $("#nombre");
+  const descInput = $("#descripcion");
+  const previewName = $("#previewName");
+  const previewDesc = $("#previewDesc");
+
+  function updatePreview() {
+    previewName.textContent =
+      nombreInput.value.trim() || "Nombre del personaje";
+    previewDesc.textContent =
+      descInput.value.trim() || "Descripción breve…";
+  }
+
+  if (nombreInput) nombreInput.addEventListener("input", updatePreview);
+  if (descInput) descInput.addEventListener("input", updatePreview);
+
+  /* ============================================================
+     3) Estado global de imágenes
+     ============================================================ */
+
+  let mainImage = null;      // { url, source: "upload" | "generated" }
+  let secondaryImages = [];  // [{ url }]
+
+  /* ---------- Imagen principal: refs ---------- */
+
+  const characterPreview = $("#characterPreview");
+  const characterPlaceholder = $("#characterPlaceholder");
+  const generatedPreview = $("#generatedPreview");
+  const generatedPlaceholder = $("#generatedPlaceholder");
+  const mainImageSource = $("#mainImageSource");
+
+  /* ---------- Secundarias: refs ---------- */
+
+  const secondaryPanel = $("#secondaryPanel");
+  const secondaryLockedNote = $("#secondaryLockedNote");
+  const secondarySectionTitle = $("#secondarySectionTitle");
+  const secondaryLockBadge = $("#secondaryLockBadge");
+  const secondaryGallery = $("#secondaryGallery");
+  const secondaryCount = $("#secondaryCount");
+  const secondaryEmpty = $("#secondaryEmpty");
+
+  /* ============================================================
+     4) Funciones de render
+     ============================================================ */
+
+  function setCharacterImage(url) {
+    if (!characterPreview) return;
+    characterPreview.src = url;
+    characterPreview.classList.remove("hidden");
+    if (characterPlaceholder) characterPlaceholder.classList.add("hidden");
+  }
+
+  function renderMainImage() {
+    if (!generatedPreview || !generatedPlaceholder) return;
+
+    if (!mainImage) {
+      generatedPreview.classList.add("hidden");
+      generatedPreview.src = "";
+      generatedPlaceholder.classList.remove("hidden");
+      generatedPlaceholder.textContent = "Esperando generación…";
+      if (mainImageSource) mainImageSource.textContent = "—";
+
+      updateSecondaryLock();
+      return;
+    }
+
+    generatedPreview.src = mainImage.url;
+    generatedPreview.classList.remove("hidden");
+    generatedPlaceholder.classList.add("hidden");
+
+    if (mainImageSource) {
+      mainImageSource.textContent =
+        mainImage.source === "upload" ? "Subida" : "Generada";
+    }
+
+    updateSecondaryLock();
+  }
+
+  function updateSecondaryLock() {
+    const unlocked = !!mainImage;
+
+    if (secondaryPanel) secondaryPanel.hidden = !unlocked;
+    if (secondaryLockedNote) secondaryLockedNote.hidden = unlocked;
+
+    if (secondarySectionTitle) {
+      secondarySectionTitle.classList.toggle("is-unlocked", unlocked);
+    }
+
+    if (secondaryLockBadge) {
+      secondaryLockBadge.textContent = unlocked
+        ? "Disponible"
+        : "Requiere imagen principal";
+    }
+  }
+
+  function renderSecondaryGallery() {
+    if (!secondaryGallery || !secondaryCount || !secondaryEmpty) return;
+
+    secondaryCount.textContent = secondaryImages.length;
+
+    if (secondaryImages.length === 0) {
+      secondaryGallery.hidden = true;
+      secondaryGallery.innerHTML = "";
+      secondaryEmpty.hidden = false;
+      return;
+    }
+
+    secondaryEmpty.hidden = true;
+    secondaryGallery.hidden = false;
+    secondaryGallery.innerHTML = "";
+
+    secondaryImages.forEach((img, idx) => {
+      const item = document.createElement("div");
+      item.className = "gallery-item";
+      item.dataset.index = idx;
+
+      item.innerHTML = `
+        <img src="${img.url}" alt="Imagen secundaria ${idx + 1}" />
+        <span class="gallery-badge">${idx + 1}</span>
+        <button type="button" class="gallery-use">Usar como principal</button>
+      `;
+
+      item.addEventListener("click", (ev) => {
+        if (ev.target.classList.contains("gallery-use")) return;
+        promoteToMain(img.url, item);
+      });
+
+      item
+        .querySelector(".gallery-use")
+        .addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          promoteToMain(img.url, item);
+        });
+
+      secondaryGallery.appendChild(item);
+    });
+  }
+
+  function promoteToMain(url, itemEl) {
+    if (secondaryGallery) {
+      secondaryGallery
+        .querySelectorAll(".gallery-item")
+        .forEach((el) => el.classList.remove("is-selected"));
+    }
+    if (itemEl) itemEl.classList.add("is-selected");
+
+    applyMainImage(url, "generated");
+  }
+
+  /* ============================================================
+     5) Punto único para aplicar imagen principal
+        (usado por subir, generar y promover secundaria)
+     ============================================================ */
+
+  function applyMainImage(url, source) {
+    mainImage = { url, source };
+
+    // Reflejar en la ficha del personaje (avatar)
+    setCharacterImage(url);
+
+    // Reflejar en la caja "Imagen principal"
+    renderMainImage(); // → llama a updateSecondaryLock() dentro
+  }
+
+  /* ============================================================
+     6) Imagen principal: subir archivo
+     ============================================================ */
+
+  const archivoInput = $("#imagenArchivo");
+
+  if (archivoInput) {
+    archivoInput.addEventListener("change", () => {
+      const file = archivoInput.files?.[0];
+      if (!file) return;
+
+      const url = URL.createObjectURL(file);
+      applyMainImage(url, "upload");
+    });
+  }
+
+  /* ============================================================
+     7) Prompts autogenerados desde los campos del personaje
+     ============================================================ */
+
+  function buildPromptFromCharacter() {
+    const nombre = ($("#nombre")?.value || "").trim();
+    const descripcion = ($("#descripcion")?.value || "").trim();
+    const apariencia = ($("#apariencia")?.value || "").trim();
+    const personalidad = ($("#personalidad")?.value || "").trim();
+    const historia = ($("#historia")?.value || "").trim();
+
+    const partes = [];
+    if (nombre) partes.push(`portrait of ${nombre}`);
+    if (apariencia) partes.push(apariencia);
+    if (descripcion) partes.push(descripcion);
+    if (personalidad) partes.push(`personality: ${personalidad}`);
+    if (historia) partes.push(`background: ${historia}`);
+
+    partes.push(
+      "highly detailed",
+      "cinematic lighting",
+      "character concept art",
+      "digital painting",
+      "8k"
+    );
+
+    return partes.join(", ");
+  }
+
+  function buildNegativePrompt() {
+    return [
+      "low quality",
+      "blurry",
+      "extra fingers",
+      "distorted anatomy",
+      "watermark",
+      "text",
+      "logo",
+      "deformed",
+      "bad proportions",
+    ].join(", ");
+  }
+
+  const btnGenerarPrompt = $("#btnGenerarPrompt");
+  const btnGenerarNegativo = $("#btnGenerarNegativo");
+  const promptPrincipal = $("#PromptPrincipal");
+  const promptNegativo = $("#PromptNegativo");
+
+  if (btnGenerarPrompt && promptPrincipal) {
+    btnGenerarPrompt.addEventListener("click", () => {
+      const prompt = buildPromptFromCharacter();
+      if (!prompt.trim()) {
+        promptPrincipal.focus();
+        return;
+      }
+      promptPrincipal.value = prompt;
+      promptPrincipal.focus();
+    });
+  }
+
+  if (btnGenerarNegativo && promptNegativo) {
+    btnGenerarNegativo.addEventListener("click", () => {
+      promptNegativo.value = buildNegativePrompt();
+      promptNegativo.focus();
+    });
+  }
+
+  /* ============================================================
+     8) Backend simulado (ComfyUI)
+        Sustituye el cuerpo por tu fetch real.
+     ============================================================ */
+
+  async function requestComfyImages(payload, count = 1) {
+    // === SIMULACIÓN: placeholders SVG ==============================
+    // Cuando tengas el backend:
+    // const res = await fetch("/api/comfy/generate", {
+    //   method: "POST",
+    //   headers: { "Content-Type": "application/json" },
+    //   body: JSON.stringify({ ...payload, count }),
+    // });
+    // const { images } = await res.json();
+    // return images; // array de URLs
+    // ===============================================================
+
+    const placeholders = [];
+    for (let i = 0; i < count; i++) {
+      const svg = `
+        <svg xmlns='http://www.w3.org/2000/svg' width='384' height='512'>
+          <defs>
+            <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+              <stop offset='0%' stop-color='#2b2433'/>
+              <stop offset='100%' stop-color='#15121a'/>
+            </linearGradient>
+          </defs>
+          <rect width='100%' height='100%' fill='url(#g)'/>
+          <text x='50%' y='48%' fill='#c8baff' font-family='system-ui'
+                font-size='22' text-anchor='middle'>Imagen ${i + 1}</text>
+          <text x='50%' y='58%' fill='#8f8683' font-family='system-ui'
+                font-size='13' text-anchor='middle'>simulación ComfyUI</text>
+        </svg>
+      `;
+      placeholders.push(
+        "data:image/svg+xml;utf8," + encodeURIComponent(svg.trim())
+      );
+    }
+    return placeholders;
+  }
+
+  /* ============================================================
+     9) Imagen principal: generar con ComfyUI
+     ============================================================ */
+
+  const generateMainBtn = $("#generateMainButton");
+
+  if (generateMainBtn && promptPrincipal) {
+    generateMainBtn.addEventListener("click", async () => {
+      if (!promptPrincipal.value.trim()) {
+        promptPrincipal.focus();
+        promptPrincipal.style.borderColor = "rgba(220, 60, 75, 0.7)";
+        setTimeout(
+          () => (promptPrincipal.style.borderColor = ""),
+          1500
+        );
+        return;
+      }
+
+      const payload = {
+        prompt: promptPrincipal.value.trim(),
+        negative: promptNegativo?.value.trim() || "",
+        cfg: $("#cfg")?.value,
+        steps: $("#Pasos")?.value,
+        seed: $("#Semilla")?.value,
+        width: $("#Ancho")?.value,
+        height: $("#Alto")?.value,
+        sampler: $("#sampler_name")?.value,
+        scheduler: $("#programadorSelect")?.value,
+        control: $("#modeloSelect")?.value,
+      };
+
+      if (generatedPlaceholder) {
+        generatedPlaceholder.textContent = "Generando imagen principal…";
+        generatedPlaceholder.classList.remove("hidden");
+      }
+      if (generatedPreview) generatedPreview.classList.add("hidden");
+
+      generateMainBtn.disabled = true;
+
+      try {
+        const urls = await requestComfyImages(payload, 1);
+        if (urls.length > 0) {
+          applyMainImage(urls[0], "generated");
+        }
+      } catch (err) {
+        console.error(err);
+        if (generatedPlaceholder) {
+          generatedPlaceholder.textContent =
+            "Error al generar la imagen.";
+          generatedPlaceholder.classList.remove("hidden");
+        }
+      } finally {
+        generateMainBtn.disabled = false;
+      }
+    });
+  }
+
+  /* ============================================================
+     10) Imágenes secundarias: generar con ComfyUI
+         Solo disponibles si hay mainImage.
+     ============================================================ */
+
+  const generateSecondaryBtn = $("#generateSecondaryButton");
+  const generateMultipleSecondaryBtn = $("#generateMultipleSecondaryButton");
+  const secPrompt = $("#secPromptPrincipal");
+
+  async function generateSecondaries(count) {
+    if (!mainImage) return;
+    if (!secPrompt) return;
+
+    if (!secPrompt.value.trim()) {
+      secPrompt.focus();
+      secPrompt.style.borderColor = "rgba(220, 60, 75, 0.7)";
+      setTimeout(() => (secPrompt.style.borderColor = ""), 1500);
+      return;
+    }
+
+    const payload = {
+      project: $("#secNombreGuardar")?.value.trim(),
+      prompt: secPrompt.value.trim(),
+      cfg: $("#secCfg")?.value,
+      steps: $("#secPasos")?.value,
+      seed: $("#secSemilla")?.value,
+      lightning: $("#secLightning")?.value,
+    };
+
+    if (generateSecondaryBtn) generateSecondaryBtn.disabled = true;
+    if (generateMultipleSecondaryBtn)
+      generateMultipleSecondaryBtn.disabled = true;
+
+    try {
+      const urls = await requestComfyImages(payload, count);
+      urls.forEach((url) => secondaryImages.push({ url }));
+      renderSecondaryGallery();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      if (generateSecondaryBtn) generateSecondaryBtn.disabled = false;
+      if (generateMultipleSecondaryBtn)
+        generateMultipleSecondaryBtn.disabled = false;
+    }
+  }
+
+  if (generateSecondaryBtn) {
+    generateSecondaryBtn.addEventListener("click", () =>
+      generateSecondaries(1)
+    );
+  }
+
+  if (generateMultipleSecondaryBtn) {
+    generateMultipleSecondaryBtn.addEventListener("click", () =>
+      generateSecondaries(4)
+    );
+  }
+
+  /* ============================================================
+     11) Render inicial
+     ============================================================ */
+
+  updatePreview();
+  renderMainImage();
+  renderSecondaryGallery();
+  updateSecondaryLock();
+
+  /* ============================================================
+     12) Limpieza de URLs objeto
+     ============================================================ */
+
+  window.addEventListener("beforeunload", () => {
+    const urls = [];
+    if (mainImage?.url?.startsWith("blob:")) urls.push(mainImage.url);
+    secondaryImages.forEach((img) => {
+      if (img.url.startsWith("blob:")) urls.push(img.url);
+    });
+    urls.forEach((u) => URL.revokeObjectURL(u));
+  });
+
+  /* ============================================================
+     13) API pública opcional (para debugging / extensiones)
+     ============================================================ */
+
+  window.CrearPersonaje = {
+    getMainImage: () => mainImage,
+    getSecondaryImages: () => secondaryImages,
+    setMainImage: (url, source = "upload") =>
+      applyMainImage(url, source),
+    clearSecondary: () => {
+      secondaryImages = [];
+      renderSecondaryGallery();
+    },
+  };
+})();

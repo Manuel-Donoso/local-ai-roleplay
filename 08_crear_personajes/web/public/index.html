@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio — Chat IA</title>
+
+  <!-- Base reutilizable (reset, variables, botones, modales...) -->
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <!-- Estilos específicos de la portada -->
+  <link rel="stylesheet" href="/assets/css/home.css">
+</head>
+<body>
+
+  <main class="home-page">
+
+    <header class="home-header">
+      <h1>Chat IA</h1>
+      <p class="home-subtitle">Selecciona una sección para empezar</p>
+    </header>
+
+    <section class="home-grid" aria-label="Secciones del sitio">
+
+      <!-- Tarjeta 1: Crear personaje -->
+      <a class="home-card" href="/pages/crear_personaje.html">
+        <div class="home-card__icon" aria-hidden="true">🧙</div>
+        <h2 class="home-card__title">Crear personaje</h2>
+        <p class="home-card__desc">
+          Diseña un nuevo personaje: nombre, trasfondo, apariencia,
+          personalidad y tags para usarlo en tus conversaciones.
+        </p>
+        <span class="home-card__cta">Ir a crear →</span>
+      </a>
+
+      <!-- Tarjeta 2: Chat -->
+      <a class="home-card" href="/pages/chat.html">
+        <div class="home-card__icon" aria-hidden="true">💬</div>
+        <h2 class="home-card__title">Chat</h2>
+        <p class="home-card__desc">
+          Conversa con tu personaje. Incluye memoria larga,
+          descripciones narrativas y respuestas en Markdown.
+        </p>
+        <span class="home-card__cta">Abrir chat →</span>
+      </a>
+
+    </section>
+
+    <footer class="home-footer">
+      <p>© <span id="year"></span> Chat IA</p>
+    </footer>
+
+  </main>
+
+  <script>
+    // Año dinámico en el footer
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,675 @@
+/* ============================================================
+   CREAR_PERSONAJE.CSS — Página de creación de personaje
+   Requiere: base.css cargado antes
+   ============================================================ */
+
+/* ---------- Página ---------- */
+
+.create-page {
+  width: 100%;
+  max-width: 1320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 32px 24px 48px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ---------- Cabecera ---------- */
+
+.create-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.back-link {
+  align-self: flex-start;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.back-link:hover {
+  color: var(--accent-hover);
+}
+
+.create-header h1 {
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.create-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   LAYOUT PRINCIPAL (FORMULARIO + PREVISUALIZACIÓN)
+   ============================================================ */
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* ---------- Formulario ---------- */
+
+.form-container {
+  background-color: var(--panel-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 24px;
+
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Campos */
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+.form-group label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 11px 13px;
+
+  background-color: rgba(16, 14, 14, 0.9);
+  color: var(--text-main);
+
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+
+  font-family: inherit;
+  font-size: 0.92rem;
+  line-height: 1.5;
+
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: #8f8683;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: rgba(143, 114, 255, 0.65);
+  box-shadow: 0 0 0 2px rgba(124, 92, 255, 0.22);
+}
+
+.form-group select option {
+  background: var(--app-bg);
+  color: var(--text-main);
+}
+
+.form-help {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Cuadrícula de inputs */
+.grid-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Título de sección dentro del formulario */
+.form-section-title {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+/* Toggle de origen de imagen */
+
+.image-source-toggle {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  background-color: rgba(16, 14, 14, 0.9);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.toggle-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.toggle-btn:hover {
+  color: var(--text-main);
+}
+
+.toggle-btn.active {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+/* Paneles de imagen */
+.image-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.image-panel[hidden] {
+  display: none;
+}
+
+/* Acciones del formulario */
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.form-actions--main {
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.form-actions--split {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-submit {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 10px;
+
+  background-color: var(--accent);
+  color: #ffffff;
+
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition: background-color 0.2s, transform 0.15s;
+}
+
+.btn-submit:hover {
+  background-color: var(--accent-hover);
+}
+
+.btn-submit:active {
+  transform: scale(0.97);
+}
+
+.btn-secondary {
+  padding: 10px 16px;
+  border-radius: 10px;
+
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(38, 35, 38, 0.9);
+  color: #ddd5d1;
+
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.btn-secondary:hover {
+  background-color: rgba(62, 57, 64, 0.95);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   PANEL DE PREVISUALIZACIÓN (DERECHA)
+   ============================================================ */
+
+.preview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.preview-card {
+  background-color: var(--panel-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 18px;
+
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.preview-card h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 12px;
+}
+
+/* Ficha del personaje */
+.preview-character {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.preview-avatar-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+
+  background-color: #19171b;
+  border: 1px solid var(--border-subtle);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preview-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.preview-avatar.hidden {
+  display: none;
+}
+
+.placeholder-text {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-style: italic;
+  text-align: center;
+  padding: 12px;
+}
+
+.preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preview-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.preview-desc {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* Caja de imagen generada */
+/* ============================================================
+   CAJA DE IMAGEN (principal y secundarias)
+   ============================================================ */
+
+.image-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;           /* misma proporción que el avatar */
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background-color: rgba(16, 14, 14, 0.85);
+  overflow: hidden;
+
+  /* Ya NO usamos flex: la imagen y el placeholder se posicionan en absoluto */
+  display: block;
+}
+
+.image-box img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  border-radius: 14px;
+}
+
+.image-box img.hidden {
+  display: none;
+}
+
+/* Placeholder centrado y superpuesto */
+.image-box .placeholder-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-style: italic;
+  text-align: center;
+}
+
+.image-box .placeholder-text.hidden {
+  display: none;
+}
+
+.image-box img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+}
+
+.image-box img.hidden {
+  display: none;
+}
+
+/* ============================================================
+   AÑADIDOS: botones mini, galería y helpers
+   ============================================================ */
+
+/* Fila label + botón */
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.btn-mini {
+  padding: 5px 10px;
+  border-radius: 8px;
+
+  border: 1px solid rgba(124, 92, 255, 0.4);
+  background-color: rgba(124, 92, 255, 0.12);
+  color: #c8baff;
+
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.btn-mini:hover {
+  background-color: rgba(124, 92, 255, 0.25);
+  border-color: rgba(124, 92, 255, 0.6);
+  color: #ffffff;
+}
+
+.btn-mini:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Cabecera de tarjeta con contador */
+.card-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.card-header-row h3 {
+  margin-bottom: 0;
+}
+
+.gallery-count {
+  min-width: 24px;
+  text-align: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+
+  font-size: 0.72rem;
+  font-weight: 700;
+
+  background-color: rgba(124, 92, 255, 0.2);
+  color: #c8baff;
+  border: 1px solid rgba(124, 92, 255, 0.4);
+}
+
+/* Galería de miniaturas */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.gallery-grid[hidden] {
+  display: none;
+}
+
+.gallery-item {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  overflow: hidden;
+
+  border: 1px solid var(--border-subtle);
+  background-color: #19171b;
+  cursor: pointer;
+  padding: 0;
+
+  transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.gallery-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(124, 92, 255, 0.6);
+  box-shadow: 0 8px 20px rgba(124, 92, 255, 0.2);
+}
+
+.gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.gallery-item.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba
+}
+  /* ============================================================
+   IMAGEN PRINCIPAL + SECUNDARIAS
+   ============================================================ */
+
+/* Estado vacío de secundarias */
+.gallery-help { 
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-style: italic;
+} 
+
+#secondaryEmpty[hidden] {
+  display: none;
+}
+
+/* Badge de origen de la imagen principal */
+#mainImageSource {
+  background-color: rgba(124, 92, 255, 0.2);
+  color: #c8baff;
+  border: 1px solid rgba(124, 92, 255, 0.4);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+}
+
+/* Las miniaturas secundarias no llevan numeración obligatoria,
+   pero mantenemos el badge por si quieres mostrar el índice */
+.gallery-item .gallery-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+
+  padding: 2px 6px;
+  border-radius: 6px;
+
+  font-size: 0.65rem;
+  font-weight: 700;
+
+  background-color: rgba(20, 18, 22, 0.85);
+  color: #f3efec;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+}
+
+/* Botón pequeño para "Usar como principal" dentro de la miniatura */
+.gallery-item .gallery-use {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  right: 6px;
+
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: none;
+
+  font-size: 0.65rem;
+  font-weight: 700;
+
+  background-color: rgba(124, 92, 255, 0.9);
+  color: #ffffff;
+  cursor: pointer;
+
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s, transform 0.15s, background-color 0.15s;
+}
+
+.gallery-item:hover .gallery-use,
+.gallery-item:focus-within .gallery-use {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.gallery-item .gallery-use:hover {
+  background-color: var(--accent-hover);
+}
+
+/* Móvil: galería a 2 columnas */
+@media (max-width: 600px) {
+  .gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ============================================================
+   FICHA DEL PERSONAJE — avatar (imagen principal)
+   ============================================================ */
+
+.preview-character {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.preview-avatar-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+
+  background-color: #19171b;
+  border: 1px solid var(--border-subtle);
+
+  /* Importante: sin flex, para que la imagen absoluta llene todo */
+  display: block;
+}
+
+.preview-avatar {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;        /* recorta sin deformar */
+  object-position: center top;
+  display: block;
+}
+
+.preview-avatar.hidden {
+  display: none;
+}
+
+/* Placeholder centrado */
+.preview-avatar-wrap .placeholder-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-style: italic;
+  text-align: center;
+}
+
+.preview-avatar-wrap .placeholder-text.hidden {
+  display: none;
+}

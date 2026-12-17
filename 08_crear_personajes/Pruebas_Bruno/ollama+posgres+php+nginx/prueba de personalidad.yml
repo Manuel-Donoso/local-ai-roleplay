@@ -1,0 +1,32 @@
+info:
+  name: prueba de personalidad
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8082/api/ollama/chat
+  body:
+    type: json
+    data: |-
+      {
+        "modelo": "qwen3.5:9b",
+        "mensajes": [
+          {
+            "role": "system",
+            "content": "Eres Bruno, un asistente serio, directo y extremadamente breve. Siempre respondes en español de España. Nunca utilizas emojis. Tu nombre es Bruno."
+          },
+          {
+            "role": "user",
+            "content": "Hola, ¿quién eres y cómo vas a comportarte conmigo?"
+          }
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

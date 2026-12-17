@@ -1,0 +1,392 @@
+{
+  "1": {
+    "inputs": {
+      "image": "sdxl_simple_00011_.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Cargar imagen",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "2": {
+    "inputs": {
+      "image": "sdxl_simple_00010_.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Cargar imagen",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "132": {
+    "inputs": {
+      "filename_prefix": "Flux2-Klein-4b-base",
+      "images": [
+        "131:104",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Guardar imagen",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:102": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "Seleccionar KSampler",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:103": {
+    "inputs": {
+      "noise": [
+        "131:105",
+        0
+      ],
+      "guider": [
+        "131:114",
+        0
+      ],
+      "sampler": [
+        "131:102",
+        0
+      ],
+      "sigmas": [
+        "131:115",
+        0
+      ],
+      "latent_image": [
+        "131:109",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "Muestreador personalizado (avanzado)",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:104": {
+    "inputs": {
+      "samples": [
+        "131:103",
+        0
+      ],
+      "vae": [
+        "131:107",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Decodificación VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:105": {
+    "inputs": {
+      "noise_seed": 769300881230967
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "Ruido aleatorio",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:106": {
+    "inputs": {
+      "unet_name": "flux-2-klein-4b-fp8.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Cargar modelo de difusión",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:107": {
+    "inputs": {
+      "vae_name": "full_encoder_small_decoder.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Cargar VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:108": {
+    "inputs": {
+      "image": [
+        "131:110",
+        0
+      ]
+    },
+    "class_type": "GetImageSize",
+    "_meta": {
+      "title": "Obtener tamaño de imagen",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:109": {
+    "inputs": {
+      "width": [
+        "131:108",
+        0
+      ],
+      "height": [
+        "131:108",
+        1
+      ],
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "Latente Flux 2 vacío",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:110": {
+    "inputs": {
+      "upscale_method": "lanczos",
+      "megapixels": 1,
+      "resolution_steps": 1,
+      "image": [
+        "1",
+        0
+      ]
+    },
+    "class_type": "ImageScaleToTotalPixels",
+    "_meta": {
+      "title": "Escalar imagen a total de píxeles",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:85": {
+    "inputs": {
+      "upscale_method": "lanczos",
+      "megapixels": 1,
+      "resolution_steps": 1,
+      "image": [
+        "2",
+        0
+      ]
+    },
+    "class_type": "ImageScaleToTotalPixels",
+    "_meta": {
+      "title": "Escalar imagen a total de píxeles",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:111": {
+    "inputs": {
+      "clip_name": "qwen_3_4b.safetensors",
+      "type": "flux2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Cargar CLIP",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:113": {
+    "inputs": {
+      "text": "Create a highly realistic full-body photograph featuring the two people from the two reference images together in the same scene.\n\nPreserve the individual identity, facial features, eye shape, eye color, hairstyle, clothing and overall appearance of both people. Both must remain clearly recognizable as the individuals shown in their respective reference images.\n\nShow both people standing naturally next to each other, with their entire bodies visible from head to feet. Keep their original clothing and natural body proportions.\n\nPlace them together in a beautiful outdoor park with green trees, natural vegetation and a pleasant walking path in the background. The environment should look like a real photograph, with soft natural daylight.\n\nBoth people must be naturally integrated into the environment, with consistent lighting, perspective, scale and realistic shadows.\n\nPhotorealistic photography, natural skin texture, realistic facial details, natural colors, sharp focus.",
+      "clip": [
+        "131:111",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Positive Prompt)",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:87": {
+    "inputs": {
+      "text": "",
+      "clip": [
+        "131:111",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode ( Negative Prompt)",
+      "cnr_id": "comfy-core",
+      "ver": "0.9.1"
+    }
+  },
+  "131:114": {
+    "inputs": {
+      "cfg": 5,
+      "model": [
+        "131:106",
+        0
+      ],
+      "positive": [
+        "131:130",
+        0
+      ],
+      "negative": [
+        "131:128",
+        0
+      ]
+    },
+    "class_type": "CFGGuider",
+    "_meta": {
+      "title": "Guía CFG",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:115": {
+    "inputs": {
+      "steps": 20,
+      "width": [
+        "131:108",
+        0
+      ],
+      "height": [
+        "131:108",
+        1
+      ]
+    },
+    "class_type": "Flux2Scheduler",
+    "_meta": {
+      "title": "Programador Flux 2",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:125": {
+    "inputs": {
+      "conditioning": [
+        "131:87",
+        0
+      ],
+      "latent": [
+        "131:126",
+        0
+      ]
+    },
+    "class_type": "ReferenceLatent",
+    "_meta": {
+      "title": "Latente de referencia",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:126": {
+    "inputs": {
+      "pixels": [
+        "131:110",
+        0
+      ],
+      "vae": [
+        "131:107",
+        0
+      ]
+    },
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "Codificación VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:127": {
+    "inputs": {
+      "conditioning": [
+        "131:113",
+        0
+      ],
+      "latent": [
+        "131:126",
+        0
+      ]
+    },
+    "class_type": "ReferenceLatent",
+    "_meta": {
+      "title": "Latente de referencia",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:128": {
+    "inputs": {
+      "conditioning": [
+        "131:125",
+        0
+      ],
+      "latent": [
+        "131:129",
+        0
+      ]
+    },
+    "class_type": "ReferenceLatent",
+    "_meta": {
+      "title": "Latente de referencia",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:129": {
+    "inputs": {
+      "pixels": [
+        "131:85",
+        0
+      ],
+      "vae": [
+        "131:107",
+        0
+      ]
+    },
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "Codificación VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  },
+  "131:130": {
+    "inputs": {
+      "conditioning": [
+        "131:127",
+        0
+      ],
+      "latent": [
+        "131:129",
+        0
+      ]
+    },
+    "class_type": "ReferenceLatent",
+    "_meta": {
+      "title": "Latente de referencia",
+      "cnr_id": "comfy-core",
+      "ver": "0.8.2"
+    }
+  }
+}

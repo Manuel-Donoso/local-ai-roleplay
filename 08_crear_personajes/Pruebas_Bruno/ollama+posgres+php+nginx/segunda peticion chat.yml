@@ -1,0 +1,36 @@
+info:
+  name: segunda peticion chat
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: http://localhost:8082/api/ollama/chat
+  body:
+    type: json
+    data: |-
+      {
+        "modelo": "qwen3.5:9b",
+        "mensajes": [
+          {
+            "role": "user",
+            "content": "Me llamo Manuel. Recuerda mi nombre."
+          },
+          {
+            "role": "assistant",
+            "content": "¡Encantado, Manuel! Recordaré tu nombre durante esta conversación."
+          },
+          {
+            "role": "user",
+            "content": "¿Cómo me llamo?"
+          }
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
