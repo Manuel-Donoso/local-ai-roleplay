@@ -673,3 +673,106 @@
 .preview-avatar-wrap .placeholder-text.hidden {
   display: none;
 }
+
+/* ============================================================
+   ADAPTACIÓN TABLET / MÓVIL
+   ============================================================ */
+
+/* --- Tablet (hasta 1000px) --- */
+@media (max-width: 1000px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;   /* apila form + preview en una columna */
+    gap: 16px;
+  }
+
+  /* El panel de previsualización va DEBAJO del formulario
+     (no arriba). Si prefieres que vaya arriba, cambia a order: -1
+     y quita el comentario de la regla siguiente. */
+  .preview-panel {
+    order: 0;                     /* 0 = después del form; -1 = antes */
+  }
+
+  /* En tablet, la ficha se muestra en fila (avatar + datos) */
+  .preview-character {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .preview-avatar-wrap {
+    width: 140px;
+    flex-shrink: 0;
+  }
+}
+
+/* --- Móvil (hasta 600px) --- */
+@media (max-width: 600px) {
+  .create-page {
+    padding: 16px 12px 28px;
+    gap: 18px;
+  }
+
+  .create-header h1 {
+    font-size: 1.45rem;
+  }
+
+  .create-subtitle {
+    font-size: 0.88rem;
+  }
+
+  .form-container {
+    padding: 16px;
+    border-radius: 14px;
+    gap: 14px;
+  }
+
+  .grid-inputs {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .form-actions,
+  .form-actions--split {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .form-actions button {
+    width: 100%;
+  }
+
+  .image-source-toggle {
+    width: 100%;
+  }
+
+  .toggle-btn {
+    flex: 1;
+    text-align: center;
+  }
+
+  /* Ficha en columna: avatar arriba, datos debajo */
+  .preview-character {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .preview-avatar-wrap {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+  }
+
+  .preview-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  /* Galería a 2 columnas */
+  .gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Cabecera de sección con badge apilado si no cabe */
+  .form-section-title--locked {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
