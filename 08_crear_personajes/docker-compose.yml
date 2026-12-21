@@ -78,9 +78,20 @@ services:
       # Configuración de conexión con Ollama.
       OLLAMA_BASE_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL}
+
+      # Configuración de conexión con ComfyUI.
+      COMFYUI_URL: http://comfyui:8188
+
     volumes:
       # Monta el código PHP para facilitar su desarrollo.
       - ./api:/var/www/html
+
+      # Almacenamiento de imágenes de los personajes.
+      # PHP puede leer, crear y eliminar imágenes.
+      - ./storage:/var/www/storage
+
+      # Workflows de ComfyUI en modo lectura.
+      - ./workflows:/var/www/workflows:ro
 
     # Expone el puerto de Apache únicamente dentro de Docker.
     expose:
@@ -109,6 +120,10 @@ services:
     volumes:
       # Archivos públicos de la interfaz web.
       - ./web/public:/usr/share/nginx/html:ro
+
+      # Imágenes de los personajes.
+      # Nginx solamente puede leerlas.
+      - ./storage:/usr/share/nginx/storage:ro
 
       # Configuración personalizada de Nginx.
       - ./web/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
@@ -169,7 +184,7 @@ services:
     networks:
       - roleplay_08_red
 
- # ==================================================
+  # ==================================================
   # SERVICIO 3: COMFYUI - GENERACIÓN DE IMÁGENES
   # ==================================================
   comfyui:

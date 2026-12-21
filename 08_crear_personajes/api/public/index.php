@@ -36,6 +36,11 @@ require_once __DIR__ . '/../src/Models/Memoria.php';
 require_once __DIR__ . '/../src/Services/OllamaService.php';
 require_once __DIR__ . '/../src/Services/MemoriaService.php';
 require_once __DIR__ . '/../src/Services/MensajeService.php';
+
+// ComfyUI
+require_once __DIR__ . '/../src/Services/ComfyUI/ComfyUI.php';
+require_once __DIR__ . '/../src/Services/ComfyUI/ImagenDesdeTexto.php';
+require_once __DIR__ . '/../src/Services/ComfyUI/ModificarImagen.php';
 // ============================================================
 // CONTROLADORES Y SUS DEPENDENCIAS
 // ============================================================
