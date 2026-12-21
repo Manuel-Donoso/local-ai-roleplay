@@ -24,7 +24,7 @@ class AlmacenamientoImagenService
     private string $directorioBase;
 
 
- 
+
     /**
      * Constructor.
      *
@@ -312,7 +312,6 @@ class AlmacenamientoImagenService
             } finally {
                 fclose($archivoOrigen);
             }
-
         } catch (Throwable $e) {
 
             // Cierra y elimina el archivo incompleto.
@@ -515,7 +514,7 @@ class AlmacenamientoImagenService
         );
 
         foreach ($elementos as $elemento) {
-            
+
             // Obtiene la ruta física del elemento.
             $rutaElemento = $elemento->getPathname();
 
@@ -528,7 +527,7 @@ class AlmacenamientoImagenService
                     );
                 }
 
-            // Si es un directorio normal, lo elimina.
+                // Si es un directorio normal, lo elimina.
             } elseif ($elemento->isDir()) {
 
                 if (!rmdir($rutaElemento)) {
@@ -537,7 +536,7 @@ class AlmacenamientoImagenService
                     );
                 }
 
-            // Si es un archivo normal, lo elimina.
+                // Si es un archivo normal, lo elimina.
             } else {
 
                 if (!unlink($rutaElemento)) {
@@ -558,4 +557,151 @@ class AlmacenamientoImagenService
         return true;
     }
 
+
+    /**
+     * Reserva temporalmente una imagen antes de eliminarla.
+     *
+     * Mueve el archivo original a una ubicación temporal
+     * dentro del mismo directorio del personaje.
+     *
+     * Esto permite restaurarlo si falla la eliminación
+     * del registro correspondiente en PostgreSQL.
+     *
+     * @param string $rutaRelativa Ruta relativa de la imagen.
+     * @return string Ruta relativa del archivo reservado.
+     */
+    public function reservarImagenParaEliminar(string $rutaRelativa): string
+    {
+        // Obtiene la ruta física validando previamente la ruta relativa.
+        $rutaFisica = $this->obtenerRutaFisica($rutaRelativa);
+
+        // Comprueba que el archivo exista.
+        if (!is_file($rutaFisica)) {
+            throw new RuntimeException(
+                'No se puede reservar una imagen que no existe.'
+            );
+        }
+
+        // Obtiene el directorio y el nombre del archivo original.
+        $directorio = dirname($rutaFisica);
+        $nombreArchivo = basename($rutaFisica);
+
+        // Genera un nombre aleatorio para la reserva temporal.
+        $nombreReservaToken = bin2hex(random_bytes(16));
+
+        $nombreReserva = $nombreReservaToken . '.eliminando';
+
+        // Construye la ruta física de la reserva.
+        $rutaReserva = $directorio
+            . DIRECTORY_SEPARATOR
+            . $nombreReserva;
+
+        // Mueve la imagen original a la ubicación temporal.
+        if (!rename($rutaFisica, $rutaReserva)) {
+            throw new RuntimeException(
+                'No se pudo reservar temporalmente la imagen.'
+            );
+        }
+
+
+        // Devuelve el token necesario para restaurar o confirmar la eliminación.
+        return $nombreReservaToken;
+    }
+
+    /**
+     * Restaura una imagen que había sido reservada para eliminar.
+     *
+     * Devuelve el archivo temporal a su ubicación original.
+     * No sobrescribe archivos que ya existan en el destino.
+     *
+     * @param string $rutaRelativa Ruta relativa original de la imagen.
+     * @param string $token Token de la reserva.
+     * @return void
+     */
+    public function restaurarImagenReservada(
+        string $rutaRelativa,
+        string $token
+    ): void {
+        // Valida el formato del token.
+        if (!preg_match('/^[a-f0-9]{32}$/', $token)) {
+            throw new InvalidArgumentException(
+                'El token de reserva no es válido.'
+            );
+        }
+
+        // Obtiene la ruta física original mediante su validación habitual.
+        $rutaFisica = $this->obtenerRutaFisica($rutaRelativa);
+
+        // Construye la ruta del archivo reservado.
+        $rutaReserva = dirname($rutaFisica)
+            . DIRECTORY_SEPARATOR
+            . $token
+            . '.eliminando';
+
+        // Comprueba que la reserva exista y sea un archivo normal.
+        if (is_link($rutaReserva) || !is_file($rutaReserva)) {
+            throw new RuntimeException(
+                'No se encuentra el archivo reservado.'
+            );
+        }
+
+        // Evita sobrescribir un archivo que haya aparecido en el destino.
+        if (file_exists($rutaFisica) || is_link($rutaFisica)) {
+            throw new RuntimeException(
+                'No se puede restaurar: ya existe un archivo en la ruta original.'
+            );
+        }
+
+        // Devuelve el archivo a su ubicación original.
+        if (!rename($rutaReserva, $rutaFisica)) {
+            throw new RuntimeException(
+                'No se pudo restaurar la imagen reservada.'
+            );
+        }
+    }
+
+    /**
+     * Confirma la eliminación definitiva de una imagen reservada.
+     *
+     * Elimina el archivo temporal después de que la operación
+     * correspondiente en PostgreSQL se haya confirmado.
+     *
+     * @param string $rutaRelativa Ruta relativa original de la imagen.
+     * @param string $token Token de la reserva.
+     * @return void
+     */
+    public function confirmarEliminacionReservada(
+        string $rutaRelativa,
+        string $token
+    ): void {
+        // Validar el formato del token.
+        if (!preg_match('/^[a-f0-9]{32}$/', $token)) {
+            throw new InvalidArgumentException(
+                'El token de reserva no tiene un formato válido.'
+            );
+        }
+
+        // Obtener la ruta física de la imagen original.
+        $rutaFisica = $this->obtenerRutaFisica($rutaRelativa);
+
+        // Construir la ruta del archivo reservado.
+        $rutaReserva = dirname($rutaFisica)
+            . DIRECTORY_SEPARATOR
+            . $token
+            . '.eliminando';
+
+        // Comprobar que la reserva existe y no es un enlace simbólico.
+        if (is_link($rutaReserva) || !is_file($rutaReserva)) {
+            throw new RuntimeException(
+                'No se encuentra el archivo reservado.'
+            );
+        }
+
+        // Eliminar definitivamente el archivo reservado.
+        if (!unlink($rutaReserva)) {
+            throw new RuntimeException(
+                'No se pudo eliminar el archivo reservado.'
+            );
+        }
+    }
 }

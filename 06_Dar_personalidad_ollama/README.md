@@ -17,19 +17,19 @@ El objetivo es separar el modelo de lenguaje de la personalidad del personaje, p
 
 ## 2. Tecnologías utilizadas
 
-| Tecnología | Utilización |
-|---|---|
-| Docker Compose | Gestión de contenedores |
-| PHP 8.4 | API y lógica del servidor |
-| PostgreSQL 18 | Almacenamiento de personajes y datos |
-| pgvector | Extensión para futuros embeddings |
-| Ollama | Ejecución local de modelos LLM |
-| JavaScript | Interfaz y comunicación con la API |
-| HTML5 | Estructura de las interfaces |
-| CSS3 | Diseño de la interfaz |
-| Nginx | Servidor web y proxy inverso |
-| PDO | Conexión PHP con PostgreSQL |
-| cURL | Comunicación PHP con Ollama |
+| Tecnología     | Utilización                          |
+| -------------- | ------------------------------------ |
+| Docker Compose | Gestión de contenedores              |
+| PHP 8.4        | API y lógica del servidor            |
+| PostgreSQL 18  | Almacenamiento de personajes y datos |
+| pgvector       | Extensión para futuros embeddings    |
+| Ollama         | Ejecución local de modelos LLM       |
+| JavaScript     | Interfaz y comunicación con la API   |
+| HTML5          | Estructura de las interfaces         |
+| CSS3           | Diseño de la interfaz                |
+| Nginx          | Servidor web y proxy inverso         |
+| PDO            | Conexión PHP con PostgreSQL          |
+| cURL           | Comunicación PHP con Ollama          |
 
 ---
 
@@ -181,13 +181,13 @@ Este servicio se encarga de realizar las peticiones HTTP mediante cURL.
 
 ### Endpoints implementados
 
-| Método | Endpoint | Función |
-|---|---|---|
-| GET | `/api/ollama/health` | Comprobar conexión con Ollama |
-| GET | `/api/ollama/modelos` | Listar modelos instalados |
-| GET | `/api/ollama/modelo/{nombre}` | Obtener información de un modelo |
-| POST | `/api/ollama/generar` | Generación mediante prompt |
-| POST | `/api/ollama/chat` | Conversación mediante historial |
+| Método | Endpoint                      | Función                          |
+| ------ | ----------------------------- | -------------------------------- |
+| GET    | `/api/ollama/health`          | Comprobar conexión con Ollama    |
+| GET    | `/api/ollama/modelos`         | Listar modelos instalados        |
+| GET    | `/api/ollama/modelo/{nombre}` | Obtener información de un modelo |
+| POST   | `/api/ollama/generar`         | Generación mediante prompt       |
+| POST   | `/api/ollama/chat`            | Conversación mediante historial  |
 
 ### Diferencia entre generar y chat
 
@@ -264,13 +264,13 @@ Ejemplo:
 
 ```javascript
 const characterConfig = {
-    id: "LUCIAN-01",
-    name: "Lucian Beaumont",
-    subtitle: "Personaje de prueba",
-    avatar: "../assets/img/pru1.jpg",
-    modelo: "qwen3.5:9b",
+  id: "LUCIAN-01",
+  name: "Lucian Beaumont",
+  subtitle: "Personaje de prueba",
+  avatar: "../assets/img/pru1.jpg",
+  modelo: "qwen3.5:9b",
 
-    personalidad: `
+  personalidad: `
         Eres Lucian Beaumont, un personaje de una historia interactiva.
         Mantente siempre en el papel del personaje.
         Responde exclusivamente en español de España.
@@ -286,10 +286,10 @@ El historial se mantiene temporalmente en JavaScript:
 
 ```javascript
 const conversationHistory = [
-    {
-        role: "system",
-        content: characterConfig.personalidad
-    }
+  {
+    role: "system",
+    content: characterConfig.personalidad,
+  },
 ];
 ```
 
@@ -352,15 +352,15 @@ El modelo y otros parámetros se recuperan del campo JSONB `configuracion`.
 
 ```javascript
 const configuracion =
-    typeof personaje.configuracion === "string"
-        ? JSON.parse(personaje.configuracion)
-        : personaje.configuracion || {};
+  typeof personaje.configuracion === "string"
+    ? JSON.parse(personaje.configuracion)
+    : personaje.configuracion || {};
 ```
 
 La personalidad se obtiene directamente de:
 
 ```javascript
-personaje.system_prompt
+personaje.system_prompt;
 ```
 
 ### Imágenes desde PostgreSQL
@@ -373,25 +373,23 @@ app.personajes_imagenes
 
 Se diferencian tres tipos:
 
-| Tipo | Función |
-|---|---|
-| referencia | Imagen base para mantener la identidad visual |
-| principal | Avatar del personaje |
-| variante | Otras poses, expresiones, vestimentas o situaciones |
+| Tipo       | Función                                             |
+| ---------- | --------------------------------------------------- |
+| referencia | Imagen base para mantener la identidad visual       |
+| principal  | Avatar del personaje                                |
+| variante   | Otras poses, expresiones, vestimentas o situaciones |
 
 El JavaScript busca la imagen principal:
 
 ```javascript
-const imagenPrincipal = imagenes.find(
-    (imagen) => imagen.tipo === "principal"
-);
+const imagenPrincipal = imagenes.find((imagen) => imagen.tipo === "principal");
 ```
 
 Y la imagen de referencia:
 
 ```javascript
 const imagenReferencia = imagenes.find(
-    (imagen) => imagen.tipo === "referencia"
+  (imagen) => imagen.tipo === "referencia",
 );
 ```
 
@@ -407,29 +405,29 @@ La aplicación utiliza PostgreSQL 18 y la extensión pgvector.
 
 Las tablas principales del diseño son:
 
-| Tabla | Responsabilidad |
-|---|---|
-| `personajes` | Datos y personalidad de los personajes |
-| `personajes_imagenes` | Imágenes asociadas a cada personaje |
-| `conversaciones` | Conversaciones de cada personaje |
-| `mensajes` | Mensajes de usuario y personaje |
-| `memorias` | Recuerdos de medio y largo plazo |
+| Tabla                 | Responsabilidad                        |
+| --------------------- | -------------------------------------- |
+| `personajes`          | Datos y personalidad de los personajes |
+| `personajes_imagenes` | Imágenes asociadas a cada personaje    |
+| `conversaciones`      | Conversaciones de cada personaje       |
+| `mensajes`            | Mensajes de usuario y personaje        |
+| `memorias`            | Recuerdos de medio y largo plazo       |
 
 ### Personajes de prueba
 
 Se han creado dos personajes:
 
-| ID | Nombre |
-|---:|---|
-| 1 | Lira |
-| 2 | Lucian Beaumont |
+|  ID | Nombre          |
+| --: | --------------- |
+|   1 | Lira            |
+|   2 | Lucian Beaumont |
 
 Lucian dispone de dos imágenes:
 
-| Tipo | Ruta |
-|---|---|
+| Tipo       | Ruta                  |
+| ---------- | --------------------- |
 | referencia | `assets/img/pru1.jpg` |
-| principal | `assets/img/pru2.jpg` |
+| principal  | `assets/img/pru2.jpg` |
 
 Las imágenes se almacenan como archivos en el directorio público. PostgreSQL únicamente guarda sus rutas y metadatos.
 
