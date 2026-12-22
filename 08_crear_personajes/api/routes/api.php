@@ -63,9 +63,64 @@ $router->post(
 
 // Obtener un personaje por su identificador.
 $router->get(
-    '/api/personajes/{id}', 
-    [PersonajeController::class, 'obtenerPorId']);
+    '/api/personajes/{id}',
+    [$personajeController, 'obtenerPorId']
+);
 
+// Obtener la galería completa de imágenes de un personaje.
+$router->get(
+    '/api/personajes/{id}/imagenes',
+    [$personajeController, 'obtenerGaleria']
+);
+
+
+// Obtener la imagen principal de un personaje.
+$router->get(
+    '/api/personajes/{id}/imagen-principal',
+    [$personajeController, 'obtenerImagenPrincipal']
+);
+
+// Obtener la imagen de referencia de un personaje.
+$router->get(
+    '/api/personajes/{id}/imagen-referencia',
+    [$personajeController, 'obtenerImagenReferencia']
+);
+
+// Marcar una imagen de la galería como principal.
+$router->put(
+    '/api/personajes/{id}/imagenes/{imagenId}/principal',
+    [$personajeController, 'marcarImagenComoPrincipal']
+);
+
+// Marcar una imagen de la galería como referencia.
+$router->put(
+    '/api/personajes/{id}/imagenes/{imagenId}/referencia',
+    [$personajeController, 'marcarImagenComoReferencia']
+);
+
+// Desactivar una imagen de la galería.
+$router->put(
+    '/api/personajes/{id}/imagenes/{imagenId}/desactivar',
+    [$personajeController, 'desactivarImagen']
+);
+
+// Reactivar una imagen de la galería.
+$router->put(
+    '/api/personajes/{id}/imagenes/{imagenId}/reactivar',
+    [$personajeController, 'reactivarImagen']
+);
+
+// Eliminar definitivamente una imagen de la galería.
+$router->delete(
+    '/api/personajes/{id}/imagenes/{imagenId}',
+    [$personajeController, 'eliminarImagen']
+);
+
+// Subir una imagen a la galería de un personaje.
+$router->post(
+    '/api/personajes/{id}/imagenes',
+    [$personajeController, 'subirImagen']
+);
 // ------------------------------------------------------------
 // ENDPOINTS DE MENSAJES
 // ------------------------------------------------------------
@@ -110,5 +165,3 @@ $router->delete(
     '/api/memorias/largas/{personajeId}/{memoriaId}',
     [MemoriaController::class, 'eliminar']
 );
-
-

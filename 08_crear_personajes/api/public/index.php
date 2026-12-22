@@ -41,6 +41,32 @@ require_once __DIR__ . '/../src/Services/MensajeService.php';
 require_once __DIR__ . '/../src/Services/ComfyUI/ComfyUI.php';
 require_once __DIR__ . '/../src/Services/ComfyUI/ImagenDesdeTexto.php';
 require_once __DIR__ . '/../src/Services/ComfyUI/ModificarImagen.php';
+
+// Servicios de imágenes
+require_once __DIR__ . '/../src/Services/Imagenes/AlmacenamientoImagenService.php';
+require_once __DIR__ . '/../src/Services/Imagenes/PersonajeImagenService.php';
+require_once __DIR__ . '/../src/Services/Imagenes/SubidaImagenService.php';
+
+// ------------------------------------------------------------
+// INSTANCIACIÓN DE SERVICIOS DE IMÁGENES
+// ------------------------------------------------------------
+
+// Servicio encargado del almacenamiento físico de imágenes.
+$almacenamientoImagenService = new AlmacenamientoImagenService(
+    '/var/www/storage/personajes'
+);
+
+// Servicio encargado de gestionar la galería de PostgreSQL.
+$personajeImagenService = new PersonajeImagenService(
+    Conexion::obtener(),
+    $almacenamientoImagenService
+);
+
+// Servicio encargado de coordinar la subida de imágenes.
+$subidaImagenService = new SubidaImagenService(
+    $almacenamientoImagenService,
+    $personajeImagenService
+);
 // ============================================================
 // CONTROLADORES Y SUS DEPENDENCIAS
 // ============================================================
@@ -60,6 +86,20 @@ require_once __DIR__ . '/../src/Controllers/MensajeController.php';
 
 // Memoria
 require_once __DIR__ . '/../src/Controllers/MemoriaController.php';
+
+// ------------------------------------------------------------
+// INSTANCIACIÓN DEL CONTROLADOR DE PERSONAJES
+// ------------------------------------------------------------
+
+// Servicio encargado de la lógica de negocio de los personajes.
+$personajeService = new PersonajeService();
+
+// Controlador de personajes con sus dependencias.
+$personajeController = new PersonajeController(
+    $personajeService,
+    $personajeImagenService,
+    $subidaImagenService
+);
 
 // ------------------------------------------------------------
 // CREACIÓN DEL ROUTER

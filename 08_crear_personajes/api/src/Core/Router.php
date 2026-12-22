@@ -2,7 +2,7 @@
 
 /**
  * ============================================================
- * MINIPROYECTO 07 - ROUTER
+ * MINIPROYECTO 08 - ROUTER
  * ============================================================
  *
  * Responsabilidades:
@@ -89,11 +89,19 @@ class Router
                     ARRAY_FILTER_USE_KEY
                 );
 
-                // Obtenemos la clase y el método del controlador.
+                // Obtenemos el controlador y el método que debemos ejecutar.
                 [$clase, $accion] = $controlador;
 
-                // Creamos el controlador.
-                $instancia = new $clase();
+                // Comprobamos si hemos recibido una instancia o el nombre de una clase.
+                if (is_object($clase)) {
+
+                    // Utilizamos la instancia recibida.
+                    $instancia = $clase;
+                } else {
+
+                    // Creamos el controlador cuando se ha recibido el nombre de una clase.
+                    $instancia = new $clase();
+                }
 
                 // Ejecutamos el método pasando los parámetros.
                 $instancia->$accion(...array_values($parametros));
