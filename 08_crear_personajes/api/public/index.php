@@ -32,6 +32,9 @@ require_once __DIR__ . '/../src/Models/Mensaje.php';
 // Memorias
 require_once __DIR__ . '/../src/Models/Memoria.php';
 
+// ComfyUI
+require_once __DIR__ . '/../src/Controllers/ComfyUIController.php';
+
 // Servicios
 require_once __DIR__ . '/../src/Services/OllamaService.php';
 require_once __DIR__ . '/../src/Services/MemoriaService.php';
@@ -41,11 +44,13 @@ require_once __DIR__ . '/../src/Services/MensajeService.php';
 require_once __DIR__ . '/../src/Services/ComfyUI/ComfyUI.php';
 require_once __DIR__ . '/../src/Services/ComfyUI/ImagenDesdeTexto.php';
 require_once __DIR__ . '/../src/Services/ComfyUI/ModificarImagen.php';
+require_once __DIR__ . '/../src/Services/ComfyUI/GeneracionImagenService.php';
 
 // Servicios de imágenes
 require_once __DIR__ . '/../src/Services/Imagenes/AlmacenamientoImagenService.php';
 require_once __DIR__ . '/../src/Services/Imagenes/PersonajeImagenService.php';
 require_once __DIR__ . '/../src/Services/Imagenes/SubidaImagenService.php';
+require_once __DIR__ . '/../src/Services/Imagenes/AlmacenamientoTemporalImagenService.php';
 
 // ------------------------------------------------------------
 // INSTANCIACIÓN DE SERVICIOS DE IMÁGENES
@@ -67,6 +72,25 @@ $subidaImagenService = new SubidaImagenService(
     $almacenamientoImagenService,
     $personajeImagenService
 );
+
+// Servicio encargado del almacenamiento temporal de imágenes.
+$almacenamientoTemporalImagenService = new AlmacenamientoTemporalImagenService(
+    '/var/www/storage/temporal/imagenes'
+);
+
+// ------------------------------------------------------------
+// INSTANCIACIÓN DEL SERVICIO DE GENERACIÓN DE IMÁGENES
+// ------------------------------------------------------------
+
+// Servicio encargado de preparar y enviar los workflows a ComfyUI.
+$imagenDesdeTexto = new ImagenDesdeTexto($comfyUI = new ComfyUI());
+
+// Servicio que coordina la generación y el almacenamiento temporal.
+$generacionImagenService = new GeneracionImagenService(
+    $comfyUI,
+    $imagenDesdeTexto,
+    $almacenamientoTemporalImagenService
+);
 // ============================================================
 // CONTROLADORES Y SUS DEPENDENCIAS
 // ============================================================
@@ -86,6 +110,17 @@ require_once __DIR__ . '/../src/Controllers/MensajeController.php';
 
 // Memoria
 require_once __DIR__ . '/../src/Controllers/MemoriaController.php';
+
+// ------------------------------------------------------------
+// INSTANCIACIÓN DEL CONTROLADOR COMFYUI
+// ------------------------------------------------------------
+
+// Controlador encargado de las peticiones de generación de imágenes.
+$comfyUIController = new ComfyUIController(
+    $comfyUI,
+    $generacionImagenService,
+    $almacenamientoTemporalImagenService
+);
 
 // ------------------------------------------------------------
 // INSTANCIACIÓN DEL CONTROLADOR DE PERSONAJES

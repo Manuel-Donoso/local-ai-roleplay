@@ -28,6 +28,114 @@ class PersonajeController
         $this->subidaImagenService = $subidaImagenService;
     }
 
+
+    /**
+     * Crea un personaje nuevo a partir de los datos recibidos
+     * mediante una petición HTTP POST con contenido JSON.
+     *
+     * @return void
+     */
+    public function crear(): void
+    {
+        try {
+            // Leer el contenido JSON enviado por el cliente.
+            $contenido = file_get_contents('php://input');
+
+            // Decodificar el JSON y convertirlo en un array asociativo.
+            $datos = json_decode(
+                $contenido,
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+            // Comprobar que los datos recibidos sean un objeto JSON.
+            if (!is_array($datos) || array_is_list($datos)) {
+                Respuesta::json([
+                    'success' => false,
+                    'error' => 'Los datos enviados no tienen un formato válido.'
+                ], 400);
+            }
+
+            // Comprobar que el nombre exista y sea una cadena de texto.
+            if (
+                !isset($datos['nombre']) ||
+                !is_string($datos['nombre']) ||
+                trim($datos['nombre']) === ''
+            ) {
+                Respuesta::json([
+                    'success' => false,
+                    'error' => 'El nombre del personaje es obligatorio.'
+                ], 400);
+            }
+
+            // Campos opcionales que deben contener texto o null.
+            $camposOpcionales = [
+                'descripcion',
+                'personalidad',
+                'apariencia',
+                'historia',
+                'forma_hablar',
+                'comportamiento',
+                'system_prompt'
+            ];
+
+            // Validar el tipo de dato de los campos opcionales.
+            foreach ($camposOpcionales as $campo) {
+
+                if (
+                    isset($datos[$campo]) &&
+                    !is_string($datos[$campo])
+                ) {
+                    Respuesta::json([
+                        'success' => false,
+                        'error' => "El campo {$campo} debe contener texto."
+                    ], 400);
+                }
+
+                // Normalizar los campos que no se hayan enviado.
+                if (!array_key_exists($campo, $datos)) {
+                    $datos[$campo] = null;
+                }
+            }
+
+            // Crear el personaje mediante el servicio correspondiente.
+            $resultado = $this->personajeService->crear($datos);
+
+            // Devolver el identificador del personaje creado.
+            Respuesta::json([
+                'success' => true,
+                'mensaje' => 'El personaje se ha creado correctamente.',
+                'personaje_id' => $resultado['id']
+            ], 201);
+        } catch (JsonException $error) {
+
+            // El contenido recibido no es un JSON válido.
+            Respuesta::json([
+                'success' => false,
+                'error' => 'El contenido JSON enviado no es válido.'
+            ], 400);
+        } catch (InvalidArgumentException $error) {
+
+            // Error de validación de los datos del personaje.
+            Respuesta::json([
+                'success' => false,
+                'error' => $error->getMessage()
+            ], 400);
+        } catch (Throwable $error) {
+
+            // Registrar el error real para facilitar su diagnóstico.
+            error_log(
+                'Error al crear el personaje: ' . $error->getMessage()
+            );
+
+            // No mostrar detalles internos al cliente.
+            Respuesta::json([
+                'success' => false,
+                'error' => 'No se pudo crear el personaje.'
+            ], 500);
+        }
+    }
     /**
      * Obtiene un personaje mediante su identificador.
      *

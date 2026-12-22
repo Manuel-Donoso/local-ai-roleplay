@@ -121,6 +121,41 @@ $router->post(
     '/api/personajes/{id}/imagenes',
     [$personajeController, 'subirImagen']
 );
+
+// Crear un nuevo personaje.
+$router->post(
+    '/api/personajes',
+    [$personajeController, 'crear']
+);
+
+// ------------------------------------------------------------
+// ENDPOINTS COMFYUI E IMÁGENES TEMPORALES
+// ------------------------------------------------------------
+
+// Obtener los checkpoints disponibles en ComfyUI.
+$router->get(
+    '/api/comfyui/modelos',
+    [$comfyUIController, 'modelos']
+);
+
+// Iniciar una generación de imagen.
+$router->post(
+    '/api/imagenes/generar',
+    [$comfyUIController, 'iniciarGeneracion']
+);
+
+// Consultar el estado de una generación.
+$router->get(
+    '/api/imagenes/generar/{promptId}',
+    [$comfyUIController, 'consultarGeneracion']
+);
+
+// Obtener una imagen almacenada temporalmente.
+$router->get(
+    '/api/imagenes/temporal/{nombre}',
+    [$comfyUIController, 'obtenerImagenTemporal']
+);
+
 // ------------------------------------------------------------
 // ENDPOINTS DE MENSAJES
 // ------------------------------------------------------------

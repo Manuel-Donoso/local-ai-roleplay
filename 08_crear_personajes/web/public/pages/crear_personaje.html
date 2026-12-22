@@ -1,652 +1,523 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Crear personaje — Chat IA</title>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Crear personaje — Chat IA</title>
 
-  <!-- Base reutilizable -->
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <!-- Estilos específicos de esta página -->
-  <link rel="stylesheet" href="/assets/css/crear_personaje.css">
-  <script src="/assets/js/crear_personaje.js" defer></script>
-</head>
-<body>
+        <!-- Base reutilizable -->
+        <link rel="stylesheet" href="/assets/css/base.css" />
+        <!-- Estilos específicos de esta página -->
+        <link rel="stylesheet" href="/assets/css/crear_personaje.css" />
+        <script src="/assets/js/crear_personaje.js" defer></script>
+    </head>
+    <body>
+        <main class="create-page">
+            <!-- Cabecera -->
+            <header class="create-header">
+                <a class="back-link" href="/index.html">← Volver al inicio</a>
+                <h1>Crear personaje</h1>
+                <p class="create-subtitle">
+                    Define los rasgos del personaje. Se guardará y podrá usarse en el chat.
+                </p>
+            </header>
 
-  <main class="create-page">
+            <!-- Contenedor principal: Formulario a la izquierda, Previsualización a la derecha -->
+            <section class="workspace-grid">
+                <!-- ===================== COLUMNA IZQUIERDA: FORMULARIO ===================== -->
+                <div class="form-container">
+                    <!-- Selector de modelo -->
+                    <div class="form-group">
+                        <label for="model-select">Modelo de IA</label>
+                        <select id="model-select" name="model-select">
+                            <option value="">Cargando modelos...</option>
+                        </select>
+                    </div>
 
-    <!-- Cabecera -->
-    <header class="create-header">
-      <a class="back-link" href="/index.html">← Volver al inicio</a>
-      <h1>Crear personaje</h1>
-      <p class="create-subtitle">
-        Define los rasgos del personaje. Se guardará y podrá usarse en el chat.
-      </p>
-    </header>
+                    <form id="characterForm">
+                        <!-- ---------- Datos del personaje ---------- -->
+                        <div class="form-group">
+                            <label for="nombre">Nombre del personaje</label>
+                            <input
+                                type="text"
+                                id="nombre"
+                                name="nombre"
+                                placeholder="Ej. Lyra, la cartógrafa"
+                                required
+                            />
+                        </div>
 
-    <!-- Contenedor principal: Formulario a la izquierda, Previsualización a la derecha -->
- <section class="workspace-grid">
+                        <div class="form-group">
+                            <label for="descripcion">Descripción breve</label>
+                            <input
+                                type="text"
+                                id="descripcion"
+                                name="descripcion"
+                                placeholder="Presentación corta para la lista de personajes"
+                            />
+                        </div>
 
-  <!-- ===================== COLUMNA IZQUIERDA: FORMULARIO ===================== -->
-  <div class="form-container">
+                        <div class="grid-inputs">
+                            <div class="form-group">
+                                <label for="personalidad">Personalidad</label>
+                                <textarea
+                                    id="personalidad"
+                                    name="personalidad"
+                                    rows="3"
+                                    placeholder="Carácter, temperamento y forma de pensar..."
+                                ></textarea>
+                            </div>
 
-    <!-- Selector de modelo -->
-    <div class="form-group">
-      <label for="model-select">Modelo de IA</label>
-      <select id="model-select" name="model-select">
-        <option value="">Cargando modelos...</option>
-      </select>
-    </div>
+                            <div class="form-group">
+                                <label for="apariencia">Apariencia física</label>
+                                <textarea
+                                    id="apariencia"
+                                    name="apariencia"
+                                    rows="3"
+                                    placeholder="Descripción física del personaje..."
+                                ></textarea>
+                            </div>
 
-    <form id="characterForm">
+                            <div class="form-group">
+                                <label for="historia">Historia y pasado</label>
+                                <textarea
+                                    id="historia"
+                                    name="historia"
+                                    rows="3"
+                                    placeholder="Antecedentes, experiencias y acontecimientos importantes..."
+                                ></textarea>
+                            </div>
 
-      <!-- ---------- Datos del personaje ---------- -->
-      <div class="form-group">
-        <label for="nombre">Nombre del personaje</label>
-        <input type="text" id="nombre" name="nombre"
-               placeholder="Ej. Lyra, la cartógrafa" required />
-      </div>
+                            <div class="form-group">
+                                <label for="forma_hablar">Forma de hablar</label>
+                                <textarea
+                                    id="forma_hablar"
+                                    name="forma_hablar"
+                                    rows="3"
+                                    placeholder="Vocabulario, tono, expresiones y estilo de comunicación..."
+                                ></textarea>
+                            </div>
 
-      <div class="form-group">
-        <label for="descripcion">Descripción breve</label>
-        <input type="text" id="descripcion" name="descripcion"
-               placeholder="Presentación corta para la lista de personajes" required />
-      </div>
+                            <div class="form-group">
+                                <label for="comportamiento">Comportamiento</label>
+                                <textarea
+                                    id="comportamiento"
+                                    name="comportamiento"
+                                    rows="3"
+                                    placeholder="Cómo actúa, reacciona y se relaciona con los demás..."
+                                ></textarea>
+                            </div>
+                        </div>
 
-      <div class="grid-inputs">
-        <div class="form-group">
-          <label for="personalidad">Personalidad</label>
-          <textarea id="personalidad" name="personalidad" rows="3"
-                    placeholder="Carácter, temperamento y forma de pensar..." required></textarea>
-        </div>
+                        <div class="form-group">
+                            <label for="system_prompt">System prompt</label>
+                            <textarea
+                                id="system_prompt"
+                                name="system_prompt"
+                                rows="5"
+                                placeholder="Instrucciones completas que recibirá Ollama para interpretar al personaje..."
+                            ></textarea>
+                        </div>
 
-        <div class="form-group">
-          <label for="apariencia">Apariencia física</label>
-          <textarea id="apariencia" name="apariencia" rows="3"
-                    placeholder="Descripción física del personaje..." required></textarea>
-        </div>
-
-        <div class="form-group">
-          <label for="historia">Historia y pasado</label>
-          <textarea id="historia" name="historia" rows="3"
-                    placeholder="Antecedentes, experiencias y acontecimientos importantes..." required></textarea>
-        </div>
-
-        <div class="form-group">
-          <label for="forma_hablar">Forma de hablar</label>
-          <textarea id="forma_hablar" name="forma_hablar" rows="3"
-                    placeholder="Vocabulario, tono, expresiones y estilo de comunicación..." required></textarea>
-        </div>
-
-        <div class="form-group">
-          <label for="comportamiento">Comportamiento</label>
-          <textarea id="comportamiento" name="comportamiento" rows="3"
-                    placeholder="Cómo actúa, reacciona y se relaciona con los demás..." required></textarea>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="system_prompt">System prompt</label>
-        <textarea id="system_prompt" name="system_prompt" rows="5"
-                  placeholder="Instrucciones completas que recibirá Ollama para interpretar al personaje..."
-                  required></textarea>
-      </div>
-
-      <!-- ============================================================
+                        <!-- ============================================================
            IMAGEN PRINCIPAL
            ============================================================ -->
-      <div class="form-section-title">Imagen principal</div>
+                        <div class="form-section-title">Imagen principal</div>
 
-      <div class="image-source-toggle" role="tablist">
-        <button type="button" class="toggle-btn active" data-mode="upload" aria-pressed="true">
-          Subir imagen
-        </button>
-        <button type="button" class="toggle-btn" data-mode="generate" aria-pressed="false">
-          Generar con ComfyUI
-        </button>
-      </div>
+                        <div class="image-source-toggle" role="tablist">
+                            <button
+                                type="button"
+                                class="toggle-btn active"
+                                data-mode="upload"
+                                aria-pressed="true"
+                            >
+                                Subir imagen
+                            </button>
+                            <button
+                                type="button"
+                                class="toggle-btn"
+                                data-mode="generate"
+                                aria-pressed="false"
+                            >
+                                Generar con ComfyUI
+                            </button>
+                        </div>
 
-      <!-- ----- Modo principal: SUBIR ----- -->
-      <div class="image-panel" data-panel="upload">
-        <div class="form-group">
-          <label for="imagenArchivo">Archivo de imagen</label>
-          <input type="file" id="imagenArchivo" name="imagenArchivo" accept="image/*" />
-          <small class="form-help">
-            Formatos admitidos: JPG, PNG, WEBP. Tamaño recomendado: 512×768 o similar.
-          </small>
-        </div>
-      </div>
+                        <!-- ----- Modo principal: SUBIR ----- -->
+                        <div class="image-panel" data-panel="upload">
+                            <div class="form-group">
+                                <label for="imagenArchivo">Archivo de imagen</label>
+                                <input
+                                    type="file"
+                                    id="imagenArchivo"
+                                    name="imagenArchivo"
+                                    accept="image/*"
+                                />
+                                <small class="form-help">
+                                    Formatos admitidos: JPG, PNG, WEBP. Tamaño recomendado: 512×768
+                                    o similar.
+                                </small>
+                            </div>
+                        </div>
 
-      <!-- ----- Modo principal: GENERAR CON COMFYUI ----- -->
-      <div class="image-panel" data-panel="generate" hidden>
+                        <!-- ----- Modo principal: GENERAR CON COMFYUI ----- -->
+                        <div class="image-panel" data-panel="generate" hidden>
+                            <div class="grid-inputs">
+                                <div class="form-group">
+                                    <label for="modeloSelect">Control después de generar</label>
+                                    <select id="modeloSelect" name="modeloSelect">
+                                        <option value="fixed" selected>Fixed</option>
+                                        <option value="increment">Increment</option>
+                                        <option value="decrement">Decrement</option>
+                                        <option value="randomize">Randomize</option>
+                                    </select>
+                                </div>
 
-        <div class="grid-inputs">
-          <div class="form-group">
-            <label for="modeloSelect">Control después de generar</label>
-            <select id="modeloSelect" name="modeloSelect">
-              <option value="fixed" selected>Fixed</option>
-              <option value="increment">Increment</option>
-              <option value="decrement">Decrement</option>
-              <option value="randomize">Randomize</option>
-            </select>
-          </div>
+                                <div class="form-group">
+                                    <label for="sampler_name">Sampler</label>
+                                    <select id="sampler_name" name="sampler_name">
+                                        <option value="dpmpp_2m" selected>dpmpp_2m</option>
+                                        <option value="euler">euler</option>
+                                        <option value="euler_ancestral">euler_ancestral</option>
+                                        <option value="dpmpp_2m_sde">dpmpp_2m_sde</option>
+                                        <option value="dpmpp_sde">dpmpp_sde</option>
+                                        <option value="ddim">ddim</option>
+                                        <option value="uni_pc">uni_pc</option>
+                                    </select>
+                                </div>
 
-          <div class="form-group">
-            <label for="sampler_name">Sampler</label>
-            <select id="sampler_name" name="sampler_name">
-              <option value="dpmpp_2m" selected>dpmpp_2m</option>
-              <option value="euler">euler</option>
-              <option value="euler_ancestral">euler_ancestral</option>
-              <option value="dpmpp_2m_sde">dpmpp_2m_sde</option>
-              <option value="dpmpp_sde">dpmpp_sde</option>
-              <option value="ddim">ddim</option>
-              <option value="uni_pc">uni_pc</option>
-            </select>
-          </div>
+                                <div class="form-group">
+                                    <label for="programadorSelect">Programador</label>
+                                    <select id="programadorSelect" name="programadorSelect">
+                                        <option value="" disabled>
+                                            -- Elige un programador --
+                                        </option>
+                                        <option value="simple">simple</option>
+                                        <option value="sgm_uniform">sgm_uniform</option>
+                                        <option value="karras" selected>karras</option>
+                                        <option value="exponential">exponential</option>
+                                        <option value="ddim_uniform">ddim_uniform</option>
+                                        <option value="beta">beta</option>
+                                        <option value="normal">normal</option>
+                                        <option value="linear_quadratic">linear_quadratic</option>
+                                        <option value="kl_optimal">kl_optimal</option>
+                                    </select>
+                                </div>
 
-          <div class="form-group">
-            <label for="programadorSelect">Programador</label>
-            <select id="programadorSelect" name="programadorSelect">
-              <option value="" disabled>-- Elige un programador --</option>
-              <option value="simple">simple</option>
-              <option value="sgm_uniform">sgm_uniform</option>
-              <option value="karras" selected>karras</option>
-              <option value="exponential">exponential</option>
-              <option value="ddim_uniform">ddim_uniform</option>
-              <option value="beta">beta</option>
-              <option value="normal">normal</option>
-              <option value="linear_quadratic">linear_quadratic</option>
-              <option value="kl_optimal">kl_optimal</option>
-            </select>
-          </div>
+                                <div class="form-group">
+                                    <label for="cfg">cfg</label>
+                                    <input
+                                        type="number"
+                                        id="cfg"
+                                        name="cfg"
+                                        step="0.1"
+                                        min="0"
+                                        max="100"
+                                        value="7"
+                                    />
+                                </div>
 
-          <div class="form-group">
-            <label for="cfg">cfg</label>
-            <input type="number" id="cfg" name="cfg" step="0.1" min="0" max="100" value="7" />
-          </div>
+                                <div class="form-group">
+                                    <label for="ruido">Reducción de ruido</label>
+                                    <input
+                                        type="number"
+                                        id="ruido"
+                                        name="ruido"
+                                        step="0.01"
+                                        min="0"
+                                        max="1"
+                                        value="1"
+                                    />
+                                </div>
 
-          <div class="form-group">
-            <label for="ruido">Reducción de ruido</label>
-            <input type="number" id="ruido" name="ruido" step="0.01" min="0" max="1" value="1" />
-          </div>
+                                <div class="form-group">
+                                    <label for="Ancho">Ancho (px)</label>
+                                    <input
+                                        type="number"
+                                        id="Ancho"
+                                        name="Ancho"
+                                        min="64"
+                                        max="4096"
+                                        step="8"
+                                        value="768"
+                                    />
+                                </div>
 
-          <div class="form-group">
-            <label for="Ancho">Ancho (px)</label>
-            <input type="number" id="Ancho" name="Ancho" min="64" max="4096" step="8" value="768" />
-          </div>
+                                <div class="form-group">
+                                    <label for="Alto">Alto (px)</label>
+                                    <input
+                                        type="number"
+                                        id="Alto"
+                                        name="Alto"
+                                        min="64"
+                                        max="4096"
+                                        step="8"
+                                        value="1024"
+                                    />
+                                </div>
 
-          <div class="form-group">
-            <label for="Alto">Alto (px)</label>
-            <input type="number" id="Alto" name="Alto" min="64" max="4096" step="8" value="1024" />
-          </div>
+                                <div class="form-group">
+                                    <label for="Semilla">Semilla (Seed)</label>
+                                    <input
+                                        type="number"
+                                        id="Semilla"
+                                        name="Semilla"
+                                        min="0"
+                                        step="1"
+                                        value="123456789"
+                                    />
+                                </div>
 
-          <div class="form-group">
-            <label for="Semilla">Semilla (Seed)</label>
-            <input type="number" id="Semilla" name="Semilla" min="0" step="1" value="123456789" />
-          </div>
+                                <div class="form-group">
+                                    <label for="Pasos">Pasos de generación</label>
+                                    <input
+                                        type="number"
+                                        id="Pasos"
+                                        name="Pasos"
+                                        min="1"
+                                        max="10000"
+                                        step="1"
+                                        value="25"
+                                    />
+                                </div>
+                            </div>
 
-          <div class="form-group">
-            <label for="Pasos">Pasos de generación</label>
-            <input type="number" id="Pasos" name="Pasos" min="1" max="10000" step="1" value="25" />
-          </div>
-        </div>
+                            <div class="form-group">
+                                <div class="label-row">
+                                    <label for="PromptPrincipal"
+                                        >Prompt principal (descripción)</label
+                                    >
+                                    <button
+                                        type="button"
+                                        id="btnGenerarPrompt"
+                                        class="btn-mini"
+                                        title="Rellena el prompt a partir de los datos del personaje"
+                                    >
+                                        ✨ Generar prompt con IA
+                                    </button>
+                                </div>
+                                <textarea
+                                    id="PromptPrincipal"
+                                    name="PromptPrincipal"
+                                    rows="3"
+                                    placeholder="Describe detalladamente la imagen del personaje..."
+                                ></textarea>
+                            </div>
 
-        <div class="form-group">
-          <div class="label-row">
-            <label for="PromptPrincipal">Prompt principal (descripción)</label>
-            <button type="button" id="btnGenerarPrompt" class="btn-mini"
-                    title="Rellena el prompt a partir de los datos del personaje">
-              ✨ Generar prompt con IA
-            </button>
-          </div>
-          <textarea id="PromptPrincipal" name="PromptPrincipal" rows="3"
-                    placeholder="Describe detalladamente la imagen del personaje..."></textarea>
-        </div>
+                            <div class="form-group">
+                                <div class="label-row">
+                                    <label for="PromptNegativo"
+                                        >Prompt negativo / restricciones</label
+                                    >
+                                    <button
+                                        type="button"
+                                        id="btnGenerarNegativo"
+                                        class="btn-mini"
+                                        title="Rellena un prompt negativo sugerido"
+                                    >
+                                        ✨ Sugerir negativo
+                                    </button>
+                                </div>
+                                <textarea
+                                    id="PromptNegativo"
+                                    name="PromptNegativo"
+                                    rows="2"
+                                    placeholder="Elementos que deseas evitar en la imagen..."
+                                ></textarea>
+                            </div>
 
-        <div class="form-group">
-          <div class="label-row">
-            <label for="PromptNegativo">Prompt negativo / restricciones</label>
-            <button type="button" id="btnGenerarNegativo" class="btn-mini"
-                    title="Rellena un prompt negativo sugerido">
-              ✨ Sugerir negativo
-            </button>
-          </div>
-          <textarea id="PromptNegativo" name="PromptNegativo" rows="2"
-                    placeholder="Elementos que deseas evitar en la imagen..."></textarea>
-        </div>
+                            <div class="form-actions">
+                                <button type="button" id="generateMainButton" class="btn-secondary">
+                                    Generar imagen principal
+                                </button>
+                            </div>
+                        </div>
 
-        <div class="form-actions">
-          <button type="button" id="generateMainButton" class="btn-secondary">
-            Generar imagen principal
-          </button>
-        </div>
-      </div>
-
-      <!-- ============================================================
+                        <!-- ============================================================
            IMÁGENES SECUNDARIAS (opcionales, requieren imagen principal)
            ============================================================ -->
-      <div class="form-section-title form-section-title--locked" id="secondarySectionTitle">
-        <span>Imágenes secundarias (opcional)</span>
-        <span class="lock-badge" id="secondaryLockBadge">Requiere imagen principal</span>
-      </div>
-
-      <!-- Aviso cuando no hay principal -->
-      <div class="locked-note" id="secondaryLockedNote">
-        Primero sube o genera una <strong>imagen principal</strong>.
-        Después podrás añadir imágenes secundarias.
-      </div>
-
-      <!-- Panel de secundarias (se habilita cuando hay principal) -->
-      <div class="image-panel image-panel--secondary" id="secondaryPanel" hidden>
-
-        <div class="grid-inputs">
-          <div class="form-group">
-            <label for="secNombreGuardar">Nombre del proyecto</label>
-            <input type="text" id="secNombreGuardar" name="secNombreGuardar"
-                   placeholder="Ej. Diseño Producto" value="imagen_editada" />
-          </div>
-
-          <div class="form-group">
-            <label for="secCfg">CFG normal</label>
-            <input type="number" id="secCfg" name="secCfg"
-                   step="0.1" min="0" max="20" value="2.5" />
-          </div>
-
-          <div class="form-group">
-            <label for="secPasos">Pasos normales</label>
-            <input type="number" id="secPasos" name="secPasos"
-                   min="1" max="100" step="1" value="20" />
-          </div>
-
-          <div class="form-group">
-            <label for="secSemilla">Semilla (Seed)</label>
-            <input type="number" id="secSemilla" name="secSemilla"
-                   min="0" step="1" value="123456789" />
-          </div>
-
-          <div class="form-group">
-            <label for="secLightning">Modo Lightning</label>
-            <select id="secLightning" name="secLightning">
-              <option value="false" selected>Desactivado</option>
-              <option value="true">Activado (4 pasos)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="secPromptPrincipal">Prompt principal (descripción)</label>
-          <textarea id="secPromptPrincipal" name="secPromptPrincipal" rows="4"
-                    placeholder="Describe detalladamente los elementos que quieres cambiar..."></textarea>
-        </div>
-
-        <div class="form-actions form-actions--split">
-          <button type="button" id="generateSecondaryButton" class="btn-secondary">
-            Añadir 1 imagen secundaria
-          </button>
-          <button type="button" id="generateMultipleSecondaryButton" class="btn-secondary">
-            Añadir varias (4)
-          </button>
-        </div>
-      </div>
-
-      <!-- ---------- Acciones finales ---------- -->
-      <div class="form-actions form-actions--main">
-        <button type="submit" class="btn-submit">Guardar personaje</button>
-      </div>
-
-    </form>
-  </div>
-
-  <!-- ===================== COLUMNA DERECHA: PREVISUALIZACIÓN ===================== -->
-  <aside class="preview-panel">
-
-    <!-- Ficha resumen del personaje -->
-    <div class="preview-card">
-      <h3>Ficha del personaje</h3>
-
-      <div class="preview-character">
-        <div class="preview-avatar-wrap">
-          <img id="characterPreview" src="" alt="Previsualización del personaje"
-               class="preview-avatar hidden" />
-          <span id="characterPlaceholder" class="placeholder-text">Sin imagen</span>
-        </div>
-
-        <div class="preview-meta">
-          <h4 id="previewName" class="preview-name">Nombre del personaje</h4>
-          <p id="previewDesc" class="preview-desc">Descripción breve…</p>
-          <div class="preview-tags">
-            <span class="tag-pill">Borrador</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Imagen principal -->
-    <div class="preview-card">
-      <div class="card-header-row">
-        <h3>Imagen principal</h3>
-        <span id="mainImageSource" class="gallery-count">—</span>
-      </div>
-
-      <div class="image-box" id="generatedBox">
-        <img id="generatedPreview" src="" alt="Previsualización generada" class="hidden" />
-        <span id="generatedPlaceholder" class="placeholder-text">
-          Esperando generación…
-        </span>
-      </div>
-
-      <p class="gallery-help">
-        Esta es la imagen que representará al personaje en el chat.
-      </p>
-    </div>
-
-    <!-- Imágenes secundarias -->
-    <div class="preview-card">
-      <div class="card-header-row">
-        <h3>Imágenes secundarias</h3>
-        <span id="secondaryCount" class="gallery-count">0</span>
-      </div>
-
-      <div id="secondaryGallery" class="gallery-grid" hidden></div>
-
-      <p id="secondaryEmpty" class="gallery-help">
-        Aún no hay imágenes secundarias. Añádelas desde el formulario.
-      </p>
-    </div>
-
-  </aside>
-</section>
-
-  </main>
-
-  <script>
-  /* ============================================================
-     Lógica de UI de crear_personaje.html
-     - Toggle Subir / Generar
-     - Actualizar previsualización con los campos
-     - Generar prompt a partir del personaje
-     - Generar 1 o varias imágenes (simulado; conectar a ComfyUI)
-     - Galería con selección de imagen principal
-     ============================================================ */
-
-  /* ---------- Utilidades ---------- */
-  const $ = (sel) => document.querySelector(sel);
-  const $$ = (sel) => document.querySelectorAll(sel);
-
-  /* ---------- Toggle Subir / Generar ---------- */
-  const toggleButtons = $$(".toggle-btn");
-  const panels = $$(".image-panel");
-
-  toggleButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const mode = btn.dataset.mode;
-      toggleButtons.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-pressed", active);
-      });
-      panels.forEach((p) => {
-        p.hidden = p.dataset.panel !== mode;
-      });
-    });
-  });
-
-  /* ---------- Previsualización de la ficha ---------- */
-  const nombreInput = $("#nombre");
-  const descInput = $("#descripcion");
-  const previewName = $("#previewName");
-  const previewDesc = $("#previewDesc");
-
-  function updatePreview() {
-    previewName.textContent = nombreInput.value.trim() || "Nombre del personaje";
-    previewDesc.textContent = descInput.value.trim() || "Descripción breve…";
-  }
-
-  nombreInput.addEventListener("input", updatePreview);
-  descInput.addEventListener("input", updatePreview);
-
-  /* ---------- Imagen subida → previsualización ---------- */
-  const archivoInput = $("#imagenArchivo");
-  const characterPreview = $("#characterPreview");
-  const characterPlaceholder = $("#characterPlaceholder");
-
-  function setCharacterImage(url) {
-    characterPreview.src = url;
-    characterPreview.classList.remove("hidden");
-    characterPlaceholder.classList.add("hidden");
-  }
-
-  archivoInput.addEventListener("change", () => {
-    const file = archivoInput.files?.[0];
-    if (!file) return;
-    setCharacterImage(URL.createObjectURL(file));
-  });
-
-  /* ============================================================
-     GENERAR PROMPT A PARTIR DE LOS CAMPOS DEL PERSONAJE
-     ============================================================ */
-
-  function buildPromptFromCharacter() {
-    const nombre = $("#nombre").value.trim();
-    const descripcion = $("#descripcion").value.trim();
-    const apariencia = $("#apariencia").value.trim();
-    const personalidad = $("#personalidad").value.trim();
-    const historia = $("#historia").value.trim();
-
-    const partes = [];
-
-    if (nombre) partes.push(`portrait of ${nombre}`);
-    if (apariencia) partes.push(apariencia);
-    if (descripcion) partes.push(descripcion);
-    if (personalidad) partes.push(`personality: ${personalidad}`);
-    if (historia) partes.push(`background: ${historia}`);
-
-    partes.push(
-      "highly detailed",
-      "cinematic lighting",
-      "character concept art",
-      "digital painting",
-      "8k"
-    );
-
-    return partes.join(", ");
-  }
-
-  function buildNegativePrompt() {
-    return [
-      "low quality",
-      "blurry",
-      "extra fingers",
-      "distorted anatomy",
-      "watermark",
-      "text",
-      "logo",
-      "deformed",
-      "bad proportions",
-    ].join(", ");
-  }
-
-  const btnGenerarPrompt = $("#btnGenerarPrompt");
-  const btnGenerarNegativo = $("#btnGenerarNegativo");
-  const promptPrincipal = $("#PromptPrincipal");
-  const promptNegativo = $("#PromptNegativo");
-
-  btnGenerarPrompt.addEventListener("click", () => {
-    const prompt = buildPromptFromCharacter();
-    if (!prompt.trim()) {
-      promptPrincipal.focus();
-      return;
-    }
-    promptPrincipal.value = prompt;
-    promptPrincipal.focus();
-  });
-
-  btnGenerarNegativo.addEventListener("click", () => {
-    promptNegativo.value = buildNegativePrompt();
-    promptNegativo.focus();
-  });
-
-  /* ============================================================
-     GENERAR 1 IMAGEN O VARIAS (simulado)
-     TODO: conectar con ComfyUI / backend real
-     ============================================================ */
-
-  const generateBtn = $("#generateImageButton");
-  const generateMultipleBtn = $("#generateMultipleButton");
-  const generatedPreview = $("#generatedPreview");
-  const generatedPlaceholder = $("#generatedPlaceholder");
-  const generatedGallery = $("#generatedGallery");
-  const galleryCount = $("#galleryCount");
-
-  // Estado de la galería (en memoria)
-  let generatedImages = []; // [{url, selected}]
-
-  function renderGallery() {
-    galleryCount.textContent = generatedImages.length;
-
-    if (generatedImages.length === 0) {
-      generatedGallery.hidden = true;
-      generatedGallery.innerHTML = "";
-      return;
-    }
-
-    generatedGallery.hidden = false;
-    generatedGallery.innerHTML = "";
-
-    generatedImages.forEach((img, idx) => {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.className = "gallery-item" + (img.selected ? " is-selected" : "");
-      item.title = "Usar como imagen principal";
-      item.dataset.index = idx;
-
-      item.innerHTML = `
-        <img src="${img.url}" alt="Imagen generada ${idx + 1}" />
-        <span class="gallery-badge">${idx + 1}</span>
-      `;
-
-      item.addEventListener("click", () => {
-        generatedImages.forEach((i) => (i.selected = false));
-        img.selected = true;
-
-        setCharacterImage(img.url);
-        generatedPreview.src = img.url;
-        generatedPreview.classList.remove("hidden");
-        generatedPlaceholder.classList.add("hidden");
-
-        renderGallery();
-      });
-
-      generatedGallery.appendChild(item);
-    });
-  }
-
-  // Simula la llamada a ComfyUI y devuelve URLs (placeholder)
-  // Reemplaza esta función por la llamada real a tu backend
-  async function requestComfyImages(count = 1) {
-    const payload = {
-      prompt: promptPrincipal.value.trim(),
-      negative: promptNegativo.value.trim(),
-      cfg: $("#cfg").value,
-      steps: $("#Pasos").value,
-      seed: $("#Semilla").value,
-      width: $("#Ancho").value,
-      height: $("#Alto").value,
-      sampler: $("#sampler_name").value,
-      scheduler: $("#programadorSelect").value,
-      control: $("#modeloSelect").value,
-      count,
-    };
-
-    // === SIMULACIÓN: genera placeholders con data-URL =================
-    // Cuando tengas el backend, cambia esto por:
-    // const res = await fetch("/api/comfy/generate", {
-    //   method: "POST",
-    //   headers: { "Content-Type": "application/json" },
-    //   body: JSON.stringify(payload),
-    // });
-    // const { images } = await res.json();
-    // return images; // array de URLs
-    // =================================================================
-
-    const placeholders = [];
-    for (let i = 0; i < count; i++) {
-      const svg = `
-        <svg xmlns='http://www.w3.org/2000/svg' width='384' height='512'>
-          <defs>
-            <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
-              <stop offset='0%' stop-color='#2b2433'/>
-              <stop offset='100%' stop-color='#15121a'/>
-            </linearGradient>
-          </defs>
-          <rect width='100%' height='100%' fill='url(#g)'/>
-          <text x='50%' y='48%' fill='#c8baff' font-family='system-ui' font-size='22' text-anchor='middle'>Imagen ${i + 1}</text>
-          <text x='50%' y='58%' fill='#8f8683' font-family='system-ui' font-size='13' text-anchor='middle'>simulación ComfyUI</text>
-        </svg>
-      `;
-      placeholders.push(
-        "data:image/svg+xml;utf8," + encodeURIComponent(svg.trim())
-      );
-    }
-    return placeholders;
-  }
-
-  async function generateImages(count) {
-    if (!promptPrincipal.value.trim()) {
-      promptPrincipal.focus();
-      promptPrincipal.style.borderColor = "rgba(220, 60, 75, 0.7)";
-      setTimeout(() => (promptPrincipal.style.borderColor = ""), 1500);
-      return;
-    }
-
-    generatedPlaceholder.textContent =
-      count > 1 ? `Generando ${count} imágenes…` : "Generando imagen…";
-    generatedPlaceholder.classList.remove("hidden");
-    generatedPreview.classList.add("hidden");
-
-    generateBtn.disabled = true;
-    generateMultipleBtn.disabled = true;
-
-    try {
-      const urls = await requestComfyImages(count);
-
-      urls.forEach((url) => {
-        generatedImages.push({ url, selected: false });
-      });
-
-      if (generatedImages.length === urls.length && urls.length > 0) {
-        generatedImages[0].selected = true;
-        setCharacterImage(urls[0]);
-        generatedPreview.src = urls[0];
-        generatedPreview.classList.remove("hidden");
-        generatedPlaceholder.classList.add("hidden");
-      }
-
-      renderGallery();
-    } catch (err) {
-      console.error(err);
-      generatedPlaceholder.textContent = "Error al generar la imagen.";
-      generatedPlaceholder.classList.remove("hidden");
-    } finally {
-      generateBtn.disabled = false;
-      generateMultipleBtn.disabled = false;
-    }
-  }
-
-  generateBtn.addEventListener("click", () => generateImages(1));
-
-  generateMultipleBtn.addEventListener("click", () => {
-    const count = 4;
-    generateImages(count);
-  });
-
-  /* Limpieza opcional: revocar URLs de objeto al salir */
-  window.addEventListener("beforeunload", () => {
-    generatedImages.forEach((img) => {
-      if (img.url.startsWith("blob:")) URL.revokeObjectURL(img.url);
-    });
-  });
-  </script>
-
-</body>
+                        <div
+                            class="form-section-title form-section-title--locked"
+                            id="secondarySectionTitle"
+                        >
+                            <span>Imágenes secundarias (opcional)</span>
+                            <span class="lock-badge" id="secondaryLockBadge"
+                                >Requiere imagen principal</span
+                            >
+                        </div>
+
+                        <!-- Aviso cuando no hay principal -->
+                        <div class="locked-note" id="secondaryLockedNote">
+                            Primero sube o genera una <strong>imagen principal</strong>. Después
+                            podrás añadir imágenes secundarias.
+                        </div>
+
+                        <!-- Panel de secundarias (se habilita cuando hay principal) -->
+                        <div class="image-panel image-panel--secondary" id="secondaryPanel" hidden>
+                            <div class="grid-inputs">
+                                <div class="form-group">
+                                    <label for="secNombreGuardar">Nombre del proyecto</label>
+                                    <input
+                                        type="text"
+                                        id="secNombreGuardar"
+                                        name="secNombreGuardar"
+                                        placeholder="Ej. Diseño Producto"
+                                        value="imagen_editada"
+                                    />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="secCfg">CFG normal</label>
+                                    <input
+                                        type="number"
+                                        id="secCfg"
+                                        name="secCfg"
+                                        step="0.1"
+                                        min="0"
+                                        max="20"
+                                        value="2.5"
+                                    />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="secPasos">Pasos normales</label>
+                                    <input
+                                        type="number"
+                                        id="secPasos"
+                                        name="secPasos"
+                                        min="1"
+                                        max="100"
+                                        step="1"
+                                        value="20"
+                                    />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="secSemilla">Semilla (Seed)</label>
+                                    <input
+                                        type="number"
+                                        id="secSemilla"
+                                        name="secSemilla"
+                                        min="0"
+                                        step="1"
+                                        value="123456789"
+                                    />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="secLightning">Modo Lightning</label>
+                                    <select id="secLightning" name="secLightning">
+                                        <option value="false" selected>Desactivado</option>
+                                        <option value="true">Activado (4 pasos)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="secPromptPrincipal"
+                                    >Prompt principal (descripción)</label
+                                >
+                                <textarea
+                                    id="secPromptPrincipal"
+                                    name="secPromptPrincipal"
+                                    rows="4"
+                                    placeholder="Describe detalladamente los elementos que quieres cambiar..."
+                                ></textarea>
+                            </div>
+
+                            <div class="form-actions form-actions--split">
+                                <button
+                                    type="button"
+                                    id="generateSecondaryButton"
+                                    class="btn-secondary"
+                                >
+                                    Añadir 1 imagen secundaria
+                                </button>
+                                <button
+                                    type="button"
+                                    id="generateMultipleSecondaryButton"
+                                    class="btn-secondary"
+                                >
+                                    Añadir varias (4)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ---------- Acciones finales ---------- -->
+                        <div class="form-actions form-actions--main">
+                            <button type="submit" class="btn-submit">Guardar personaje</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ===================== COLUMNA DERECHA: PREVISUALIZACIÓN ===================== -->
+                <aside class="preview-panel">
+                    <!-- Ficha resumen del personaje -->
+                    <div class="preview-card">
+                        <h3>Ficha del personaje</h3>
+
+                        <div class="preview-character">
+                            <div class="preview-avatar-wrap">
+                                <img
+                                    id="characterPreview"
+                                    src=""
+                                    alt="Previsualización del personaje"
+                                    class="preview-avatar hidden"
+                                />
+                                <span id="characterPlaceholder" class="placeholder-text"
+                                    >Sin imagen</span
+                                >
+                            </div>
+
+                            <div class="preview-meta">
+                                <h4 id="previewName" class="preview-name">Nombre del personaje</h4>
+                                <p id="previewDesc" class="preview-desc">Descripción breve…</p>
+                                <div class="preview-tags">
+                                    <span class="tag-pill">Borrador</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Imagen principal -->
+                    <div class="preview-card">
+                        <div class="card-header-row">
+                            <h3>Imagen principal</h3>
+                            <span id="mainImageSource" class="gallery-count">—</span>
+                        </div>
+
+                        <div class="image-box" id="generatedBox">
+                            <img
+                                id="generatedPreview"
+                                src=""
+                                alt="Previsualización generada"
+                                class="hidden"
+                            />
+                            <span id="generatedPlaceholder" class="placeholder-text">
+                                Esperando generación…
+                            </span>
+                        </div>
+
+                        <p class="gallery-help">
+                            Esta es la imagen que representará al personaje en el chat.
+                        </p>
+                    </div>
+
+                    <!-- Imágenes secundarias -->
+                    <div class="preview-card">
+                        <div class="card-header-row">
+                            <h3>Imágenes secundarias</h3>
+                            <span id="secondaryCount" class="gallery-count">0</span>
+                        </div>
+
+                        <div id="secondaryGallery" class="gallery-grid" hidden></div>
+
+                        <p id="secondaryEmpty" class="gallery-help">
+                            Aún no hay imágenes secundarias. Añádelas desde el formulario.
+                        </p>
+                    </div>
+                </aside>
+            </section>
+        </main>
+    </body>
 </html>
