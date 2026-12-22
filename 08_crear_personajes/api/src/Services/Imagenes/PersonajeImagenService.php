@@ -228,10 +228,8 @@ class PersonajeImagenService
             $consulta->bindValue(':descripcion', $descripcion, $descripcion === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $consulta->bindValue(':prompt', $prompt, $prompt === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $consulta->bindValue(':origen', $origen, PDO::PARAM_STR);
-            // Convierte los metadatos a JSON para PostgreSQL.
-            $jsonMetadatos = $metadatos === null
-                ? null
-                : json_encode($metadatos, JSON_THROW_ON_ERROR);
+            // Reutiliza los metadatos convertidos a JSON anteriormente.
+            $jsonMetadatos = $metadatosJson;
 
             $consulta->bindValue(
                 ':metadatos',
