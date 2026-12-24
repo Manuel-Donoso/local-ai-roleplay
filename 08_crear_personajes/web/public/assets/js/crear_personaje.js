@@ -116,10 +116,11 @@
     // Colección única de imágenes del personaje.
     let galleryImages = [];
 
-    // Referencia al objeto seleccionado como imagen principal.
-    // Este objeto también pertenece a galleryImages.
+    // Imagen utilizada en el panel de generación.
     let mainImage = null;
 
+    // Imagen utilizada en la ficha del personaje.
+    let characterImage = null;
     /* ---------- Imagen principal: refs ---------- */
 
     const characterPreview = $("#characterPreview");
@@ -216,26 +217,56 @@
                 item.classList.add("is-selected");
             }
 
+            const esImagenFicha = img === characterImage;
+
             item.innerHTML = `
-            <img src="${img.url}" alt="Imagen ${idx + 1}" />
-            <span class="gallery-badge">
-                ${esPrincipal ? "Principal" : idx + 1}
-            </span>
-            ${
-                esPrincipal
-                    ? ""
-                    : '<button type="button" class="gallery-use">Usar como principal</button>'
-            }
-        `;
+    <img src="${img.url}" alt="Imagen ${idx + 1}" />
 
-            if (!esPrincipal) {
-                item.addEventListener("click", () => {
-                    promoteToMain(img);
-                });
+    <span class="gallery-badge">
+        ${esPrincipal ? "Principal" : idx + 1}
+        ${esImagenFicha ? " · Ficha" : ""}
+    </span>
 
-                item.querySelector(".gallery-use").addEventListener("click", (ev) => {
+    <div class="gallery-actions">
+        ${
+            esPrincipal
+                ? ""
+                : '<button type="button" class="gallery-use gallery-use-main">Usar como principal</button>'
+        }
+
+        ${
+            esImagenFicha
+                ? ""
+                : '<button type="button" class="gallery-use gallery-use-character">Usar en ficha</button>'
+        }
+    </div>
+`;
+            // Pulsar la tarjeta selecciona la imagen principal.
+            item.addEventListener("click", () => {
+                promoteToMain(img);
+            });
+
+            // Botón para utilizar la imagen en el panel principal.
+            const botonPrincipal = item.querySelector(".gallery-use-main");
+
+            if (botonPrincipal) {
+                botonPrincipal.addEventListener("click", (ev) => {
                     ev.stopPropagation();
                     promoteToMain(img);
+                });
+            }
+
+            // Botón para utilizar la imagen en la ficha del personaje.
+            const botonFicha = item.querySelector(".gallery-use-character");
+
+            if (botonFicha) {
+                botonFicha.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+
+                    characterImage = img;
+                    setCharacterImage(img.url);
+
+                    renderSecondaryGallery();
                 });
             }
 
@@ -244,16 +275,13 @@
     }
 
     function promoteToMain(img) {
-        // Seleccionar directamente la imagen pulsada.
+        // Seleccionar la imagen para el panel principal.
         mainImage = img;
 
-        // Actualizar el avatar del personaje.
-        setCharacterImage(img.url);
-
-        // Actualizar la vista previa principal.
+        // Actualizar únicamente la vista previa principal.
         renderMainImage();
 
-        // Actualizar la galería y marcar la imagen seleccionada.
+        // Actualizar la galería y marcar la selección.
         renderSecondaryGallery();
     }
 
@@ -272,16 +300,19 @@
             galleryImages.push(imagenExistente);
         }
 
-        // La imagen principal apunta al mismo objeto de la galería.
-        mainImage = imagenExistente;
+        // Si todavía no hay imagen principal, asignar la primera.
+        if (!mainImage) {
+            mainImage = imagenExistente;
+            renderMainImage();
+        }
 
-        // Actualizar el avatar del personaje.
-        setCharacterImage(url);
+        // Si todavía no hay imagen para la ficha, asignar la primera.
+        if (!characterImage) {
+            characterImage = imagenExistente;
+            setCharacterImage(imagenExistente.url);
+        }
 
-        // Actualizar la vista previa principal.
-        renderMainImage();
-
-        // Actualizar la galería y su indicador de imagen principal.
+        // Actualizar la galería.
         renderSecondaryGallery();
     }
 

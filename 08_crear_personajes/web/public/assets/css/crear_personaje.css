@@ -593,14 +593,30 @@
     backdrop-filter: blur(6px);
 }
 
-/* Botón pequeño para "Usar como principal" dentro de la miniatura */
-.gallery-item .gallery-use {
+/* Contenedor de acciones de cada imagen */
+.gallery-item .gallery-actions {
     position: absolute;
     left: 6px;
-    bottom: 6px;
     right: 6px;
+    bottom: 6px;
 
-    padding: 4px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    opacity: 0;
+    transform: translateY(4px);
+
+    transition:
+        opacity 0.15s,
+        transform 0.15s;
+}
+
+/* Botones de selección de imagen */
+.gallery-item .gallery-use {
+    width: 100%;
+    padding: 5px 6px;
+
     border-radius: 6px;
     border: none;
 
@@ -609,16 +625,21 @@
 
     background-color: rgba(124, 92, 255, 0.9);
     color: #ffffff;
-    cursor: pointer;
 
-    opacity: 0;
-    transform: translateY(4px);
-    transition:
-        opacity 0.15s,
-        transform 0.15s,
-        background-color 0.15s;
+    cursor: pointer;
 }
 
+/* Mostrar las acciones al pasar el ratón o enfocar */
+.gallery-item:hover .gallery-actions,
+.gallery-item:focus-within .gallery-actions {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Efecto al pasar el ratón por los botones */
+.gallery-item .gallery-use:hover {
+    background-color: var(--accent-hover);
+}
 .gallery-item:hover .gallery-use,
 .gallery-item:focus-within .gallery-use {
     opacity: 1;
