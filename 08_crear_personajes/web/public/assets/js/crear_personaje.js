@@ -113,8 +113,12 @@
      3) Estado global de imágenes
      ============================================================ */
 
-    let mainImage = null; // { url, source: "upload" | "generated" }
-    let secondaryImages = []; // [{ url }]
+    // Colección única de imágenes del personaje.
+    let galleryImages = [];
+
+    // Referencia al objeto seleccionado como imagen principal.
+    // Este objeto también pertenece a galleryImages.
+    let mainImage = null;
 
     /* ---------- Imagen principal: refs ---------- */
 
@@ -188,9 +192,9 @@
     function renderSecondaryGallery() {
         if (!secondaryGallery || !secondaryCount || !secondaryEmpty) return;
 
-        secondaryCount.textContent = secondaryImages.length;
+        secondaryCount.textContent = galleryImages.length;
 
-        if (secondaryImages.length === 0) {
+        if (galleryImages.length === 0) {
             secondaryGallery.hidden = true;
             secondaryGallery.innerHTML = "";
             secondaryEmpty.hidden = false;
@@ -201,40 +205,56 @@
         secondaryGallery.hidden = false;
         secondaryGallery.innerHTML = "";
 
-        secondaryImages.forEach((img, idx) => {
+        galleryImages.forEach((img, idx) => {
+            const esPrincipal = img === mainImage;
+
             const item = document.createElement("div");
             item.className = "gallery-item";
             item.dataset.index = idx;
 
+            if (esPrincipal) {
+                item.classList.add("is-selected");
+            }
+
             item.innerHTML = `
-        <img src="${img.url}" alt="Imagen secundaria ${idx + 1}" />
-        <span class="gallery-badge">${idx + 1}</span>
-        <button type="button" class="gallery-use">Usar como principal</button>
-      `;
+            <img src="${img.url}" alt="Imagen ${idx + 1}" />
+            <span class="gallery-badge">
+                ${esPrincipal ? "Principal" : idx + 1}
+            </span>
+            ${
+                esPrincipal
+                    ? ""
+                    : '<button type="button" class="gallery-use">Usar como principal</button>'
+            }
+        `;
 
-            item.addEventListener("click", (ev) => {
-                if (ev.target.classList.contains("gallery-use")) return;
-                promoteToMain(img.url, item);
-            });
+            if (!esPrincipal) {
+                item.addEventListener("click", () => {
+                    promoteToMain(img);
+                });
 
-            item.querySelector(".gallery-use").addEventListener("click", (ev) => {
-                ev.stopPropagation();
-                promoteToMain(img.url, item);
-            });
+                item.querySelector(".gallery-use").addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    promoteToMain(img);
+                });
+            }
 
             secondaryGallery.appendChild(item);
         });
     }
 
-    function promoteToMain(url, itemEl) {
-        if (secondaryGallery) {
-            secondaryGallery
-                .querySelectorAll(".gallery-item")
-                .forEach((el) => el.classList.remove("is-selected"));
-        }
-        if (itemEl) itemEl.classList.add("is-selected");
+    function promoteToMain(img) {
+        // Seleccionar directamente la imagen pulsada.
+        mainImage = img;
 
-        applyMainImage(url, "generated");
+        // Actualizar el avatar del personaje.
+        setCharacterImage(img.url);
+
+        // Actualizar la vista previa principal.
+        renderMainImage();
+
+        // Actualizar la galería y marcar la imagen seleccionada.
+        renderSecondaryGallery();
     }
 
     /* ============================================================
@@ -243,13 +263,26 @@
      ============================================================ */
 
     function applyMainImage(url, source) {
-        mainImage = { url, source };
+        // Comprobar si la imagen ya existe en la galería.
+        let imagenExistente = galleryImages.find((img) => img.url === url);
 
-        // Reflejar en la ficha del personaje (avatar)
+        // Si no existe, añadirla a la colección.
+        if (!imagenExistente) {
+            imagenExistente = { url, source };
+            galleryImages.push(imagenExistente);
+        }
+
+        // La imagen principal apunta al mismo objeto de la galería.
+        mainImage = imagenExistente;
+
+        // Actualizar el avatar del personaje.
         setCharacterImage(url);
 
-        // Reflejar en la caja "Imagen principal"
-        renderMainImage(); // → llama a updateSecondaryLock() dentro
+        // Actualizar la vista previa principal.
+        renderMainImage();
+
+        // Actualizar la galería y su indicador de imagen principal.
+        renderSecondaryGallery();
     }
 
     /* ============================================================
@@ -450,60 +483,54 @@
 
                 let generacionCompletada = false;
 
-              while (Date.now() - inicio < tiempoMaximo) {
-    await new Promise((resolve) => setTimeout(resolve, intervalo));
+                while (Date.now() - inicio < tiempoMaximo) {
+                    await new Promise((resolve) => setTimeout(resolve, intervalo));
 
-    const respuestaEstado = await fetch(
-        `/api/imagenes/generar/${encodeURIComponent(promptId)}`,
-    );
+                    const respuestaEstado = await fetch(
+                        `/api/imagenes/generar/${encodeURIComponent(promptId)}`,
+                    );
 
-    const datosEstado = await respuestaEstado.json();
+                    const datosEstado = await respuestaEstado.json();
 
-    if (!respuestaEstado.ok) {
-        throw new Error(
-            datosEstado.error || "Error consultando la generación."
-        );
-    }
+                    if (!respuestaEstado.ok) {
+                        throw new Error(datosEstado.error || "Error consultando la generación.");
+                    }
 
-    // El backend devuelve el resultado dentro de "generacion".
-    const generacion = datosEstado.generacion;
+                    // El backend devuelve el resultado dentro de "generacion".
+                    const generacion = datosEstado.generacion;
 
-    if (!generacion) {
-        throw new Error("No se recibió el estado de la generación.");
-    }
+                    if (!generacion) {
+                        throw new Error("No se recibió el estado de la generación.");
+                    }
 
-    // Comprobamos si ComfyUI ha terminado con un error.
-    if (generacion.estado === "failed") {
-        throw new Error(
-            generacion.error || "ComfyUI no pudo generar la imagen."
-        );
-    }
+                    // Comprobamos si ComfyUI ha terminado con un error.
+                    if (generacion.estado === "failed") {
+                        throw new Error(generacion.error || "ComfyUI no pudo generar la imagen.");
+                    }
 
-    // Si la generación ha terminado correctamente, recuperamos la imagen.
-    if (generacion.estado === "completed") {
-        const nombreImagen = generacion.imagen?.nombre;
+                    // Si la generación ha terminado correctamente, recuperamos la imagen.
+                    if (generacion.estado === "completed") {
+                        const nombreImagen = generacion.imagen?.nombre;
 
-        if (!nombreImagen) {
-            throw new Error(
-                "La generación terminó, pero no se recibió la imagen."
-            );
-        }
+                        if (!nombreImagen) {
+                            throw new Error("La generación terminó, pero no se recibió la imagen.");
+                        }
 
-        const urlImagen = `/api/imagenes/temporal/${encodeURIComponent(nombreImagen)}`;
+                        const urlImagen = `/api/imagenes/temporal/${encodeURIComponent(nombreImagen)}`;
 
-        applyMainImage(urlImagen, "generated");
-        generacionCompletada = true;
-        break;
-    }
+                        applyMainImage(urlImagen, "generated");
+                        generacionCompletada = true;
+                        break;
+                    }
 
-    // Actualizamos el mensaje mientras ComfyUI sigue trabajando.
-    if (generatedPlaceholder) {
-        generatedPlaceholder.textContent =
-            generacion.estado === "pending"
-                ? "Generación en cola…"
-                : "Generando imagen principal…";
-    }
-}
+                    // Actualizamos el mensaje mientras ComfyUI sigue trabajando.
+                    if (generatedPlaceholder) {
+                        generatedPlaceholder.textContent =
+                            generacion.estado === "pending"
+                                ? "Generación en cola…"
+                                : "Generando imagen principal…";
+                    }
+                }
 
                 if (!generacionCompletada) {
                     throw new Error("La generación ha superado el tiempo máximo de espera.");
@@ -556,7 +583,16 @@
 
         try {
             const urls = await requestComfyImages(payload, count);
-            urls.forEach((url) => secondaryImages.push({ url }));
+
+            // Incorporar las imágenes generadas a la galería.
+            urls.forEach((url) => {
+                galleryImages.push({
+                    url,
+                    source: "generated",
+                });
+            });
+
+            // Actualizar la galería.
             renderSecondaryGallery();
         } catch (err) {
             console.error(err);
