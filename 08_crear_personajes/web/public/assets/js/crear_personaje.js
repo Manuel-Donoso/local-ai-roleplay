@@ -16,6 +16,58 @@
     const $$ = (sel) => document.querySelectorAll(sel);
 
     /* ============================================================
+     0) Cargar modelos Checkpoint disponibles en ComfyUI
+     ============================================================ */
+
+    async function cargarModelosCheckpoint() {
+        const selector = $("#modeloCheckpoint");
+
+        if (!selector) return;
+
+        try {
+            const respuesta = await fetch("/api/comfyui/modelos");
+
+            if (!respuesta.ok) {
+                throw new Error(`Error HTTP ${respuesta.status} al consultar ComfyUI.`);
+            }
+
+            const datos = await respuesta.json();
+
+            if (!datos.success || !Array.isArray(datos.modelos)) {
+                throw new Error("La API no ha devuelto una lista válida de modelos.");
+            }
+
+            selector.innerHTML = "";
+
+            if (datos.modelos.length === 0) {
+                selector.add(new Option("No hay modelos disponibles", ""));
+                return;
+            }
+
+            datos.modelos.forEach((modelo) => {
+                selector.add(new Option(modelo, modelo));
+            });
+
+            // Preferimos Juggernaut XL v9 si está instalado.
+            const modeloPreferido = "Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors";
+
+            if (datos.modelos.includes(modeloPreferido)) {
+                selector.value = modeloPreferido;
+            } else {
+                selector.selectedIndex = 0;
+            }
+        } catch (error) {
+            console.error("Error cargando checkpoints:", error);
+
+            selector.innerHTML = "";
+            selector.add(new Option("Error al cargar los modelos", ""));
+        }
+    }
+
+    // Cargamos los checkpoints al inicializar la página.
+    cargarModelosCheckpoint();
+
+    /* ============================================================
      1) Toggle Subir / Generar (imagen principal)
      ============================================================ */
 
@@ -327,7 +379,6 @@
      ============================================================ */
 
     const generateMainBtn = $("#generateMainButton");
-
     if (generateMainBtn && promptPrincipal) {
         generateMainBtn.addEventListener("click", async () => {
             if (!promptPrincipal.value.trim()) {
@@ -338,35 +389,131 @@
             }
 
             const payload = {
-                prompt: promptPrincipal.value.trim(),
-                negative: promptNegativo?.value.trim() || "",
-                cfg: $("#cfg")?.value,
-                steps: $("#Pasos")?.value,
-                seed: $("#Semilla")?.value,
-                width: $("#Ancho")?.value,
-                height: $("#Alto")?.value,
-                sampler: $("#sampler_name")?.value,
-                scheduler: $("#programadorSelect")?.value,
-                control: $("#modeloSelect")?.value,
+                PromptPrincipal: promptPrincipal.value.trim(),
+                PromptNegativo: promptNegativo?.value.trim() || "",
+                Semilla: Number($("#Semilla")?.value),
+                Pasos: Number($("#Pasos")?.value),
+                cfg: Number($("#cfg")?.value),
+                ruido: Number($("#ruido")?.value),
+                Ancho: Number($("#Ancho")?.value),
+                Alto: Number($("#Alto")?.value),
+                sampler_name: $("#sampler_name")?.value,
+                programadorSelect: $("#programadorSelect")?.value,
+                modeloSelect: $("#modeloSelect")?.value,
+                modeloCheckpoint: $("#modeloCheckpoint")?.value,
+                NombreGuardar: nombreInput?.value.trim() || "personaje",
             };
 
+            if (!payload.modeloCheckpoint) {
+                if (generatedPlaceholder) {
+                    generatedPlaceholder.textContent = "Selecciona un modelo de generación.";
+                    generatedPlaceholder.classList.remove("hidden");
+                }
+                return;
+            }
+
             if (generatedPlaceholder) {
-                generatedPlaceholder.textContent = "Generando imagen principal…";
+                generatedPlaceholder.textContent = "Enviando generación a ComfyUI…";
                 generatedPlaceholder.classList.remove("hidden");
             }
+
             if (generatedPreview) generatedPreview.classList.add("hidden");
 
             generateMainBtn.disabled = true;
 
             try {
-                const urls = await requestComfyImages(payload, 1);
-                if (urls.length > 0) {
-                    applyMainImage(urls[0], "generated");
+                // 1. Iniciar la generación en el backend.
+                const respuestaInicio = await fetch("/api/imagenes/generar", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(payload),
+                });
+
+                const datosInicio = await respuestaInicio.json();
+
+                if (!respuestaInicio.ok || !datosInicio.success) {
+                    throw new Error(datosInicio.error || "No se pudo iniciar la generación.");
                 }
-            } catch (err) {
-                console.error(err);
+
+                const promptId = datosInicio.prompt_id;
+
+                if (!promptId) {
+                    throw new Error("El backend no ha devuelto un identificador.");
+                }
+
+                // 2. Consultar periódicamente el estado de ComfyUI.
+                const tiempoMaximo = 5 * 60 * 1000;
+                const intervalo = 1500;
+                const inicio = Date.now();
+
+                let generacionCompletada = false;
+
+              while (Date.now() - inicio < tiempoMaximo) {
+    await new Promise((resolve) => setTimeout(resolve, intervalo));
+
+    const respuestaEstado = await fetch(
+        `/api/imagenes/generar/${encodeURIComponent(promptId)}`,
+    );
+
+    const datosEstado = await respuestaEstado.json();
+
+    if (!respuestaEstado.ok) {
+        throw new Error(
+            datosEstado.error || "Error consultando la generación."
+        );
+    }
+
+    // El backend devuelve el resultado dentro de "generacion".
+    const generacion = datosEstado.generacion;
+
+    if (!generacion) {
+        throw new Error("No se recibió el estado de la generación.");
+    }
+
+    // Comprobamos si ComfyUI ha terminado con un error.
+    if (generacion.estado === "failed") {
+        throw new Error(
+            generacion.error || "ComfyUI no pudo generar la imagen."
+        );
+    }
+
+    // Si la generación ha terminado correctamente, recuperamos la imagen.
+    if (generacion.estado === "completed") {
+        const nombreImagen = generacion.imagen?.nombre;
+
+        if (!nombreImagen) {
+            throw new Error(
+                "La generación terminó, pero no se recibió la imagen."
+            );
+        }
+
+        const urlImagen = `/api/imagenes/temporal/${encodeURIComponent(nombreImagen)}`;
+
+        applyMainImage(urlImagen, "generated");
+        generacionCompletada = true;
+        break;
+    }
+
+    // Actualizamos el mensaje mientras ComfyUI sigue trabajando.
+    if (generatedPlaceholder) {
+        generatedPlaceholder.textContent =
+            generacion.estado === "pending"
+                ? "Generación en cola…"
+                : "Generando imagen principal…";
+    }
+}
+
+                if (!generacionCompletada) {
+                    throw new Error("La generación ha superado el tiempo máximo de espera.");
+                }
+            } catch (error) {
+                console.error("Error generando imagen principal:", error);
+
                 if (generatedPlaceholder) {
-                    generatedPlaceholder.textContent = "Error al generar la imagen.";
+                    generatedPlaceholder.textContent =
+                        error.message || "Error al generar la imagen.";
                     generatedPlaceholder.classList.remove("hidden");
                 }
             } finally {

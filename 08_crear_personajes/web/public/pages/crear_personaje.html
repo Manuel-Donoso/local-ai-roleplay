@@ -162,6 +162,14 @@
 
                         <!-- ----- Modo principal: GENERAR CON COMFYUI ----- -->
                         <div class="image-panel" data-panel="generate" hidden>
+                            <div class="form-group">
+                                <label for="modeloCheckpoint"
+                                    >Modelo de generación (Checkpoint)</label
+                                >
+                                <select id="modeloCheckpoint" name="modeloCheckpoint">
+                                    <option value="">Cargando checkpoints...</option>
+                                </select>
+                            </div>
                             <div class="grid-inputs">
                                 <div class="form-group">
                                     <label for="modeloSelect">Control después de generar</label>
