@@ -200,3 +200,19 @@ $router->delete(
     '/api/memorias/largas/{personajeId}/{memoriaId}',
     [MemoriaController::class, 'eliminar']
 );
+
+// ------------------------------------------------------------
+// ENDPOINTS DE RETOQUE DE IMÁGENES
+// ------------------------------------------------------------
+
+// Iniciar el retocado de una imagen.
+$router->post(
+    '/api/imagenes/retocar',
+    [$comfyUIController, 'iniciarRetocado']
+);
+
+// Consultar el estado de un retocado.
+$router->get(
+    '/api/imagenes/retocar/{promptId}',
+    [$comfyUIController, 'consultarRetocado']
+);

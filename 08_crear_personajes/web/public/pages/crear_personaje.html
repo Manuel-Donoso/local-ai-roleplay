@@ -342,113 +342,61 @@
                         </div>
 
                         <!-- ============================================================
-           IMÁGENES SECUNDARIAS (opcionales, requieren imagen principal)
-           ============================================================ -->
+                        IMÁGENES SECUNDARIAS (opcionales, requieren imagen principal)
+                        ============================================================ -->
+                        <!-- ============================================================
+                        RETOCAR IMAGEN
+                        Utiliza como referencia la imagen de la ficha.
+                        ============================================================ -->
+
                         <div
                             class="form-section-title form-section-title--locked"
                             id="secondarySectionTitle"
                         >
-                            <span>Imágenes secundarias (opcional)</span>
-                            <span class="lock-badge" id="secondaryLockBadge"
-                                >Requiere imagen principal</span
-                            >
+                            <span>Retocar imagen de ficha</span>
+                            <span class="lock-badge" id="secondaryLockBadge">
+                                Requiere imagen de ficha
+                            </span>
                         </div>
 
-                        <!-- Aviso cuando no hay principal -->
+                        <!-- Aviso cuando no hay imagen de ficha -->
                         <div class="locked-note" id="secondaryLockedNote">
-                            Primero sube o genera una <strong>imagen principal</strong>. Después
-                            podrás añadir imágenes secundarias.
+                            Primero selecciona una imagen para la
+                            <strong>ficha del personaje</strong>. Esa imagen se utilizará como
+                            referencia para el retoque.
                         </div>
 
-                        <!-- Panel de secundarias (se habilita cuando hay principal) -->
+                        <!-- Panel de retocado -->
                         <div class="image-panel image-panel--secondary" id="secondaryPanel" hidden>
-                            <div class="grid-inputs">
-                                <div class="form-group">
-                                    <label for="secNombreGuardar">Nombre del proyecto</label>
-                                    <input
-                                        type="text"
-                                        id="secNombreGuardar"
-                                        name="secNombreGuardar"
-                                        placeholder="Ej. Diseño Producto"
-                                        value="imagen_editada"
-                                    />
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="secCfg">CFG normal</label>
-                                    <input
-                                        type="number"
-                                        id="secCfg"
-                                        name="secCfg"
-                                        step="0.1"
-                                        min="0"
-                                        max="20"
-                                        value="2.5"
-                                    />
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="secPasos">Pasos normales</label>
-                                    <input
-                                        type="number"
-                                        id="secPasos"
-                                        name="secPasos"
-                                        min="1"
-                                        max="100"
-                                        step="1"
-                                        value="20"
-                                    />
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="secSemilla">Semilla (Seed)</label>
-                                    <input
-                                        type="number"
-                                        id="secSemilla"
-                                        name="secSemilla"
-                                        min="0"
-                                        step="1"
-                                        value="123456789"
-                                    />
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="secLightning">Modo Lightning</label>
-                                    <select id="secLightning" name="secLightning">
-                                        <option value="false" selected>Desactivado</option>
-                                        <option value="true">Activado (4 pasos)</option>
-                                    </select>
-                                </div>
+                            <!-- Imagen que se utilizará como referencia -->
+                            <div class="form-group">
+                                <small class="form-help">
+                                    Se utilizará automáticamente la imagen seleccionada en la ficha
+                                    del personaje como referencia.
+                                </small>
                             </div>
 
+                            <!-- Instrucciones del retoque -->
                             <div class="form-group">
-                                <label for="secPromptPrincipal"
-                                    >Prompt principal (descripción)</label
-                                >
+                                <label for="retouchPrompt"> ¿Qué quieres modificar? </label>
+
                                 <textarea
-                                    id="secPromptPrincipal"
-                                    name="secPromptPrincipal"
+                                    id="retouchPrompt"
+                                    name="retouchPrompt"
                                     rows="4"
-                                    placeholder="Describe detalladamente los elementos que quieres cambiar..."
+                                    placeholder="Describe los cambios que quieres realizar en la imagen..."
                                 ></textarea>
                             </div>
 
-                            <div class="form-actions form-actions--split">
-                                <button
-                                    type="button"
-                                    id="generateSecondaryButton"
-                                    class="btn-secondary"
-                                >
-                                    Añadir 1 imagen secundaria
-                                </button>
-                                <button
-                                    type="button"
-                                    id="generateMultipleSecondaryButton"
-                                    class="btn-secondary"
-                                >
-                                    Añadir varias (4)
+                            <!-- Iniciar retoque -->
+                            <div class="form-actions">
+                                <button type="button" id="retouchImageButton" class="btn-secondary">
+                                    Retocar imagen
                                 </button>
                             </div>
+
+                            <!-- Estado de la operación -->
+                            <p id="retouchStatus" class="gallery-help" aria-live="polite"></p>
                         </div>
 
                         <!-- ---------- Acciones finales ---------- -->

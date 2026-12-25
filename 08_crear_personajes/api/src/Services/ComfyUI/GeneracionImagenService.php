@@ -184,8 +184,18 @@ class GeneracionImagenService
      *
      * Las consultas posteriores reutilizan el resultado guardado.
      */
-    public function consultarGeneracion(string $promptId): array
-    {
+    public function consultarGeneracion(
+        string $promptId,
+        string $nodoSalida = '7'
+    ): array {
+
+        // Validamos el nodo de salida solicitado.
+        if (!in_array($nodoSalida, ['7', '133'], true)) {
+            throw new InvalidArgumentException(
+                'El nodo de salida solicitado no es válido.'
+            );
+        }
+
         // Validamos el identificador recibido.
         if (!preg_match(
             '/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i',
@@ -257,7 +267,7 @@ class GeneracionImagenService
             }
 
             // Recuperamos la información de la primera imagen generada.
-            $imagenes = $generacion['outputs']['7']['images'] ?? [];
+            $imagenes = $generacion['outputs'][$nodoSalida]['images'] ?? [];
 
             if (
                 !is_array($imagenes)

@@ -43,6 +43,7 @@ require_once __DIR__ . '/../src/Services/MensajeService.php';
 // ComfyUI
 require_once __DIR__ . '/../src/Services/ComfyUI/ComfyUI.php';
 require_once __DIR__ . '/../src/Services/ComfyUI/ImagenDesdeTexto.php';
+require_once __DIR__ . '/../src/Services/ComfyUI/RetocarImagenService.php';
 require_once __DIR__ . '/../src/Services/ComfyUI/ModificarImagen.php';
 require_once __DIR__ . '/../src/Services/ComfyUI/GeneracionImagenService.php';
 
@@ -82,8 +83,14 @@ $almacenamientoTemporalImagenService = new AlmacenamientoTemporalImagenService(
 // INSTANCIACIÓN DEL SERVICIO DE GENERACIÓN DE IMÁGENES
 // ------------------------------------------------------------
 
-// Servicio encargado de preparar y enviar los workflows a ComfyUI.
-$imagenDesdeTexto = new ImagenDesdeTexto($comfyUI = new ComfyUI());
+// Cliente compartido para todas las operaciones con ComfyUI.
+$comfyUI = new ComfyUI();
+
+// Servicio encargado de preparar y enviar los workflows de texto a imagen.
+$imagenDesdeTexto = new ImagenDesdeTexto($comfyUI);
+
+// Servicio encargado de preparar y enviar los workflows de retocado.
+$retocarImagenService = new RetocarImagenService($comfyUI);
 
 // Servicio que coordina la generación y el almacenamiento temporal.
 $generacionImagenService = new GeneracionImagenService(
@@ -119,7 +126,8 @@ require_once __DIR__ . '/../src/Controllers/MemoriaController.php';
 $comfyUIController = new ComfyUIController(
     $comfyUI,
     $generacionImagenService,
-    $almacenamientoTemporalImagenService
+    $almacenamientoTemporalImagenService,
+    $retocarImagenService
 );
 
 // ------------------------------------------------------------

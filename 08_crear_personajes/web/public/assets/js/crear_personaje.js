@@ -176,7 +176,8 @@
     }
 
     function updateSecondaryLock() {
-        const unlocked = !!mainImage;
+        // El retocado requiere una imagen seleccionada para la ficha.
+        const unlocked = !!characterImage;
 
         if (secondaryPanel) secondaryPanel.hidden = !unlocked;
         if (secondaryLockedNote) secondaryLockedNote.hidden = unlocked;
@@ -186,10 +187,9 @@
         }
 
         if (secondaryLockBadge) {
-            secondaryLockBadge.textContent = unlocked ? "Disponible" : "Requiere imagen principal";
+            secondaryLockBadge.textContent = unlocked ? "Disponible" : "Requiere imagen de ficha";
         }
     }
-
     function renderSecondaryGallery() {
         if (!secondaryGallery || !secondaryCount || !secondaryEmpty) return;
 
@@ -266,6 +266,9 @@
                     characterImage = img;
                     setCharacterImage(img.url);
 
+                    // Actualizar la disponibilidad del panel de retocado.
+                    updateSecondaryLock();
+
                     renderSecondaryGallery();
                 });
             }
@@ -310,6 +313,7 @@
         if (!characterImage) {
             characterImage = imagenExistente;
             setCharacterImage(imagenExistente.url);
+            updateSecondaryLock();
         }
 
         // Actualizar la galería.
@@ -581,64 +585,175 @@
     }
 
     /* ============================================================
-     10) Imágenes secundarias: generar con ComfyUI
-         Solo disponibles si hay mainImage.
+     10) Retocar imagen de ficha con ComfyUI
+         Utiliza characterImage como referencia y añade el resultado
+         a la galería sin cambiar las imágenes seleccionadas.
      ============================================================ */
 
-    const generateSecondaryBtn = $("#generateSecondaryButton");
-    const generateMultipleSecondaryBtn = $("#generateMultipleSecondaryButton");
-    const secPrompt = $("#secPromptPrincipal");
+    const retouchImageButton = $("#retouchImageButton");
+    const retouchPrompt = $("#retouchPrompt");
+    const retouchStatus = $("#retouchStatus");
 
-    async function generateSecondaries(count) {
-        if (!mainImage) return;
-        if (!secPrompt) return;
+    if (retouchImageButton && retouchPrompt && retouchStatus) {
+        retouchImageButton.addEventListener("click", async () => {
+            // Comprobar que existe una imagen seleccionada para la ficha.
+            if (!characterImage?.url) {
+                retouchStatus.textContent =
+                    "Selecciona primero una imagen para la ficha del personaje.";
+                return;
+            }
 
-        if (!secPrompt.value.trim()) {
-            secPrompt.focus();
-            secPrompt.style.borderColor = "rgba(220, 60, 75, 0.7)";
-            setTimeout(() => (secPrompt.style.borderColor = ""), 1500);
-            return;
-        }
+            // Comprobar que se han indicado los cambios deseados.
+            const prompt = retouchPrompt.value.trim();
 
-        const payload = {
-            project: $("#secNombreGuardar")?.value.trim(),
-            prompt: secPrompt.value.trim(),
-            cfg: $("#secCfg")?.value,
-            steps: $("#secPasos")?.value,
-            seed: $("#secSemilla")?.value,
-            lightning: $("#secLightning")?.value,
-        };
+            if (!prompt) {
+                retouchPrompt.focus();
+                retouchStatus.textContent =
+                    "Describe los cambios que quieres realizar en la imagen.";
+                return;
+            }
 
-        if (generateSecondaryBtn) generateSecondaryBtn.disabled = true;
-        if (generateMultipleSecondaryBtn) generateMultipleSecondaryBtn.disabled = true;
+            // Evitar que se inicien varios retoques simultáneamente.
+            retouchImageButton.disabled = true;
 
-        try {
-            const urls = await requestComfyImages(payload, count);
+            try {
+                retouchStatus.textContent = "Preparando imagen de referencia...";
 
-            // Incorporar las imágenes generadas a la galería.
-            urls.forEach((url) => {
-                galleryImages.push({
-                    url,
-                    source: "generated",
+                // 1. Recuperar la imagen seleccionada en la ficha.
+                const respuestaImagen = await fetch(characterImage.url);
+
+                if (!respuestaImagen.ok) {
+                    throw new Error("No se ha podido recuperar la imagen de ficha.");
+                }
+
+                const blobImagen = await respuestaImagen.blob();
+
+                if (!blobImagen.size) {
+                    throw new Error("La imagen de referencia está vacía.");
+                }
+
+                // Determinar la extensión según el MIME real de la imagen.
+                const extensionImagen =
+                    blobImagen.type === "image/jpeg"
+                        ? "jpg"
+                        : blobImagen.type === "image/webp"
+                          ? "webp"
+                          : "png";
+
+                // 2. Preparar los datos para enviarlos al backend.
+                const datosFormulario = new FormData();
+
+                datosFormulario.append("imagen", blobImagen, `referencia.${extensionImagen}`);
+
+                datosFormulario.append("prompt", prompt);
+
+                retouchStatus.textContent = "Enviando retoque a ComfyUI...";
+
+                // 3. Iniciar el retocado.
+                const respuestaInicio = await fetch("/api/imagenes/retocar", {
+                    method: "POST",
+                    body: datosFormulario,
                 });
-            });
 
-            // Actualizar la galería.
-            renderSecondaryGallery();
-        } catch (err) {
-            console.error(err);
-        } finally {
-            if (generateSecondaryBtn) generateSecondaryBtn.disabled = false;
-            if (generateMultipleSecondaryBtn) generateMultipleSecondaryBtn.disabled = false;
-        }
-    }
+                const datosInicio = await respuestaInicio.json();
 
-    if (generateSecondaryBtn) {
-        generateSecondaryBtn.addEventListener("click", () => generateSecondaries(1));
-    }
+                if (!respuestaInicio.ok || !datosInicio.success) {
+                    throw new Error(datosInicio.error || "No se ha podido iniciar el retocado.");
+                }
 
-    if (generateMultipleSecondaryBtn) {
-        generateMultipleSecondaryBtn.addEventListener("click", () => generateSecondaries(4));
+                const promptId = datosInicio.prompt_id;
+
+                if (!promptId) {
+                    throw new Error("El backend no ha devuelto el identificador de generación.");
+                }
+
+                // 4. Consultar periódicamente el estado del retocado.
+                const tiempoMaximo = 5 * 60 * 1000;
+                const intervalo = 1500;
+                const inicio = Date.now();
+
+                let retocadoCompletado = false;
+
+                while (Date.now() - inicio < tiempoMaximo) {
+                    await new Promise((resolve) => setTimeout(resolve, intervalo));
+
+                    const respuestaEstado = await fetch(
+                        `/api/imagenes/retocar/${encodeURIComponent(promptId)}`,
+                    );
+
+                    const datosEstado = await respuestaEstado.json();
+
+                    if (!respuestaEstado.ok) {
+                        throw new Error(
+                            datosEstado.error || "Error consultando el estado del retocado.",
+                        );
+                    }
+
+                    const generacion = datosEstado.generacion;
+
+                    if (!generacion) {
+                        throw new Error("No se ha recibido el estado del retocado.");
+                    }
+
+                    // Comprobar si ComfyUI ha comunicado un error.
+                    if (generacion.estado === "failed") {
+                        throw new Error(
+                            generacion.mensaje || "ComfyUI no ha podido retocar la imagen.",
+                        );
+                    }
+
+                    // Comprobar si la imagen ya está disponible.
+                    if (generacion.estado === "completed") {
+                        const nombreImagen = generacion.imagen?.nombre;
+
+                        if (!nombreImagen) {
+                            throw new Error("El retocado terminó, pero no se recibió la imagen.");
+                        }
+
+                        const urlImagen = `/api/imagenes/temporal/${encodeURIComponent(nombreImagen)}`;
+
+                        // 5. Añadir el resultado a la galería.
+                        // No utilizamos applyMainImage porque no queremos
+                        // cambiar la imagen principal ni la imagen de ficha.
+                        const imagenExistente = galleryImages.find((img) => img.url === urlImagen);
+
+                        if (!imagenExistente) {
+                            galleryImages.push({
+                                url: urlImagen,
+                                source: "retouched",
+                            });
+                        }
+
+                        renderSecondaryGallery();
+
+                        retouchStatus.textContent =
+                            "Imagen retocada correctamente. Se ha añadido a la galería.";
+
+                        retocadoCompletado = true;
+                        break;
+                    }
+
+                    // Mostrar el estado actual mientras esperamos.
+                    retouchStatus.textContent =
+                        generacion.estado === "pending"
+                            ? "El retocado está en cola..."
+                            : "Retocando imagen...";
+                }
+
+                // Comprobar si se ha agotado el tiempo de espera.
+                if (!retocadoCompletado) {
+                    throw new Error("El retocado ha superado el tiempo máximo de espera.");
+                }
+            } catch (error) {
+                console.error("Error retocando imagen:", error);
+
+                retouchStatus.textContent =
+                    error.message || "Ha ocurrido un error al retocar la imagen.";
+            } finally {
+                // Reactivar el botón tanto si termina bien como si falla.
+                retouchImageButton.disabled = false;
+            }
+        });
     }
 
     /* ============================================================
@@ -720,12 +835,17 @@
      ============================================================ */
 
     window.addEventListener("beforeunload", () => {
-        const urls = [];
-        if (mainImage?.url?.startsWith("blob:")) urls.push(mainImage.url);
-        secondaryImages.forEach((img) => {
-            if (img.url.startsWith("blob:")) urls.push(img.url);
+        // Recopilar las URL temporales de las imágenes subidas.
+        const urls = new Set();
+
+        galleryImages.forEach((img) => {
+            if (img.url.startsWith("blob:")) {
+                urls.add(img.url);
+            }
         });
-        urls.forEach((u) => URL.revokeObjectURL(u));
+
+        // Liberar las URL temporales.
+        urls.forEach((url) => URL.revokeObjectURL(url));
     });
 
     /* ============================================================
@@ -734,11 +854,27 @@
 
     window.CrearPersonaje = {
         getMainImage: () => mainImage,
-        getSecondaryImages: () => secondaryImages,
+        getSecondaryImages: () => galleryImages,
         setMainImage: (url, source = "upload") => applyMainImage(url, source),
         clearSecondary: () => {
-            secondaryImages = [];
+            galleryImages = [];
+            mainImage = null;
+            characterImage = null;
+
+            // Limpiar las previsualizaciones.
+            if (characterPreview) {
+                characterPreview.src = "";
+                characterPreview.classList.add("hidden");
+            }
+
+            if (characterPlaceholder) {
+                characterPlaceholder.classList.remove("hidden");
+            }
+
+            // Actualizar los paneles y la galería.
+            renderMainImage();
             renderSecondaryGallery();
+            updateSecondaryLock();
         },
     };
 })();

@@ -24,15 +24,18 @@ class ComfyUIController
     private GeneracionImagenService $generacionImagenService;
     private AlmacenamientoTemporalImagenService $almacenamientoTemporal;
     private ComfyUI $comfyUI;
+    private RetocarImagenService $retocarImagenService;
 
     public function __construct(
         ComfyUI $comfyUI,
         GeneracionImagenService $generacionImagenService,
-        AlmacenamientoTemporalImagenService $almacenamientoTemporal
+        AlmacenamientoTemporalImagenService $almacenamientoTemporal,
+        RetocarImagenService $retocarImagenService
     ) {
         $this->comfyUI = $comfyUI;
         $this->generacionImagenService = $generacionImagenService;
         $this->almacenamientoTemporal = $almacenamientoTemporal;
+        $this->retocarImagenService = $retocarImagenService;
     }
 
     /**
@@ -139,6 +142,43 @@ class ComfyUIController
     }
 
     /**
+     * Consulta el estado de un retocado de imagen.
+     *
+     * Utiliza el nodo 133 del workflow de retocado.
+     *
+     * @param string $promptId Identificador de la generación.
+     */
+    public function consultarRetocado(string $promptId): void
+    {
+        try {
+            // Consultamos el resultado utilizando el nodo de salida 133.
+            $resultado = $this->generacionImagenService->consultarGeneracion(
+                $promptId,
+                '133'
+            );
+
+            Respuesta::json([
+                'success' => true,
+                'servicio' => 'comfyui',
+                'generacion' => $resultado
+            ]);
+        } catch (InvalidArgumentException $error) {
+
+            Respuesta::json([
+                'success' => false,
+                'error' => $error->getMessage()
+            ], 400);
+        } catch (Throwable $error) {
+
+            Respuesta::json([
+                'success' => false,
+                'servicio' => 'comfyui',
+                'error' => $error->getMessage()
+            ], 503);
+        }
+    }
+
+    /**
      * Recupera una imagen del almacenamiento temporal.
      *
      * Devuelve los bytes originales de la imagen.
@@ -180,6 +220,52 @@ class ComfyUIController
 
             Respuesta::json([
                 'success' => false,
+                'error' => $error->getMessage()
+            ], 503);
+        }
+    }
+
+    /**
+     * Inicia el retocado de una imagen mediante ComfyUI.
+     *
+     * Recibe la imagen de referencia y el prompt
+     * mediante una petición multipart/form-data.
+     */
+    public function iniciarRetocado(): void
+    {
+        try {
+            // Recuperamos la imagen enviada por el navegador.
+            $archivo = $_FILES['imagen'] ?? [];
+
+            // Recuperamos las instrucciones del retoque.
+            $prompt = $_POST['prompt'] ?? '';
+
+            // Comprobamos que el prompt sea una cadena.
+            if (!is_string($prompt)) {
+                throw new InvalidArgumentException(
+                    'El prompt recibido no tiene un formato válido.'
+                );
+            }
+
+            // Iniciamos el retoque mediante el servicio.
+            $resultado = $this->retocarImagenService->retocar(
+                $archivo,
+                $prompt
+            );
+
+            // ComfyUI ha aceptado el trabajo.
+            Respuesta::json($resultado, 202);
+        } catch (InvalidArgumentException $error) {
+
+            Respuesta::json([
+                'success' => false,
+                'error' => $error->getMessage()
+            ], 400);
+        } catch (Throwable $error) {
+
+            Respuesta::json([
+                'success' => false,
+                'servicio' => 'comfyui',
                 'error' => $error->getMessage()
             ], 503);
         }
