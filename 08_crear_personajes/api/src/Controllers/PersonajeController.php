@@ -14,6 +14,7 @@ class PersonajeController
     private PersonajeService $personajeService;
     private PersonajeImagenService $personajeImagenService;
     private SubidaImagenService $subidaImagenService;
+    private CrearPersonajeService $crearPersonajeService;
 
     /**
      * Recibe los servicios necesarios para gestionar los personajes.
@@ -21,29 +22,44 @@ class PersonajeController
     public function __construct(
         PersonajeService $personajeService,
         PersonajeImagenService $personajeImagenService,
-        SubidaImagenService $subidaImagenService
+        SubidaImagenService $subidaImagenService,
+        CrearPersonajeService $crearPersonajeService
     ) {
         $this->personajeService = $personajeService;
         $this->personajeImagenService = $personajeImagenService;
         $this->subidaImagenService = $subidaImagenService;
+        $this->crearPersonajeService = $crearPersonajeService;
     }
 
 
-    /**
-     * Crea un personaje nuevo a partir de los datos recibidos
-     * mediante una petición HTTP POST con contenido JSON.
+     /**
+     * Crea un personaje nuevo y almacena su galería inicial.
+     *
+     * Recibe una petición multipart/form-data con:
+     * - datos: JSON con la información del personaje.
+     * - imagenes[]: archivos de la galería.
+     * - metadatos_imagenes: JSON con el origen y nombre original.
+     * - principal: índice de la imagen principal.
+     * - referencia: índice de la imagen de ficha.
      *
      * @return void
      */
     public function crear(): void
     {
         try {
-            // Leer el contenido JSON enviado por el cliente.
-            $contenido = file_get_contents('php://input');
+            // Comprobar que se hayan recibido los datos del personaje.
+            if (
+                !isset($_POST['datos'])
+                || !is_string($_POST['datos'])
+            ) {
+                throw new InvalidArgumentException(
+                    'No se han recibido los datos del personaje.'
+                );
+            }
 
-            // Decodificar el JSON y convertirlo en un array asociativo.
+            // Decodificar los datos JSON del personaje.
             $datos = json_decode(
-                $contenido,
+                $_POST['datos'],
                 true,
                 512,
                 JSON_THROW_ON_ERROR
@@ -51,22 +67,20 @@ class PersonajeController
 
             // Comprobar que los datos recibidos sean un objeto JSON.
             if (!is_array($datos) || array_is_list($datos)) {
-                Respuesta::json([
-                    'success' => false,
-                    'error' => 'Los datos enviados no tienen un formato válido.'
-                ], 400);
+                throw new InvalidArgumentException(
+                    'Los datos del personaje no tienen un formato válido.'
+                );
             }
 
-            // Comprobar que el nombre exista y sea una cadena de texto.
+            // Comprobar que el nombre sea válido.
             if (
-                !isset($datos['nombre']) ||
-                !is_string($datos['nombre']) ||
-                trim($datos['nombre']) === ''
+                !isset($datos['nombre'])
+                || !is_string($datos['nombre'])
+                || trim($datos['nombre']) === ''
             ) {
-                Respuesta::json([
-                    'success' => false,
-                    'error' => 'El nombre del personaje es obligatorio.'
-                ], 400);
+                throw new InvalidArgumentException(
+                    'El nombre del personaje es obligatorio.'
+                );
             }
 
             // Campos opcionales que deben contener texto o null.
@@ -80,17 +94,16 @@ class PersonajeController
                 'system_prompt'
             ];
 
-            // Validar el tipo de dato de los campos opcionales.
+            // Validar los campos opcionales.
             foreach ($camposOpcionales as $campo) {
 
                 if (
-                    isset($datos[$campo]) &&
-                    !is_string($datos[$campo])
+                    isset($datos[$campo])
+                    && !is_string($datos[$campo])
                 ) {
-                    Respuesta::json([
-                        'success' => false,
-                        'error' => "El campo {$campo} debe contener texto."
-                    ], 400);
+                    throw new InvalidArgumentException(
+                        "El campo {$campo} debe contener texto."
+                    );
                 }
 
                 // Normalizar los campos que no se hayan enviado.
@@ -99,8 +112,163 @@ class PersonajeController
                 }
             }
 
-            // Crear el personaje mediante el servicio correspondiente.
-            $resultado = $this->personajeService->crear($datos);
+            // Decodificar los metadatos de las imágenes.
+            $metadatos = json_decode(
+                $_POST['metadatos_imagenes'] ?? '[]',
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+            // Comprobar que los metadatos sean una lista.
+            if (!is_array($metadatos) || !array_is_list($metadatos)) {
+                throw new InvalidArgumentException(
+                    'Los metadatos de las imágenes no son válidos.'
+                );
+            }
+
+            // Inicializar la lista de imágenes que recibirá el servicio.
+            $imagenes = [];
+
+            // Comprobar si se han recibido archivos.
+            if (isset($_FILES['imagenes'])) {
+
+                $archivos = $_FILES['imagenes'];
+
+                // Comprobar la estructura del envío de archivos.
+                foreach (['name', 'tmp_name', 'error'] as $campo) {
+                    if (
+                        !isset($archivos[$campo])
+                        || !is_array($archivos[$campo])
+                    ) {
+                        throw new InvalidArgumentException(
+                            'La estructura de los archivos recibidos no es válida.'
+                        );
+                    }
+                }
+
+                // Comprobar que todos los arrays tienen la misma longitud.
+                $totalImagenes = count($archivos['name']);
+
+                if (
+                    count($archivos['tmp_name']) !== $totalImagenes
+                    || count($archivos['error']) !== $totalImagenes
+                    || count($metadatos) !== $totalImagenes
+                ) {
+                    throw new InvalidArgumentException(
+                        'Los archivos y sus metadatos no coinciden.'
+                    );
+                }
+
+                // Procesar cada imagen recibida.
+                foreach ($archivos['name'] as $indice => $nombreOriginal) {
+
+                    // Comprobar el resultado de la subida.
+                    if ($archivos['error'][$indice] !== UPLOAD_ERR_OK) {
+                        throw new InvalidArgumentException(
+                            'No se ha podido recibir una de las imágenes.'
+                        );
+                    }
+
+                    // Obtener la ruta temporal creada por PHP.
+                    $rutaTemporal = $archivos['tmp_name'][$indice];
+
+                    // Comprobar que sea un archivo subido mediante HTTP.
+                    if (
+                        !is_string($rutaTemporal)
+                        || !is_uploaded_file($rutaTemporal)
+                    ) {
+                        throw new InvalidArgumentException(
+                            'Uno de los archivos recibidos no es válido.'
+                        );
+                    }
+
+                    // Obtener los metadatos correspondientes a la imagen.
+                    $meta = $metadatos[$indice];
+
+                    if (!is_array($meta)) {
+                        throw new InvalidArgumentException(
+                            'Los metadatos de una imagen no son válidos.'
+                        );
+                    }
+
+                    // Obtener el origen indicado por el frontend.
+                    $origenFrontend = $meta['source'] ?? null;
+
+                    // Traducir el origen al formato del backend.
+                    if ($origenFrontend === 'upload') {
+                        $origen = 'subida';
+                    } elseif (
+                        $origenFrontend === 'generated'
+                        || $origenFrontend === 'retouched'
+                    ) {
+                        $origen = 'comfyui';
+                    } else {
+                        throw new InvalidArgumentException(
+                            'El origen de una imagen no es válido.'
+                        );
+                    }
+
+                    // Validar el nombre original del archivo.
+                    $nombre = $meta['nombre_original'] ?? null;
+
+                    if ($nombre !== null && !is_string($nombre)) {
+                        throw new InvalidArgumentException(
+                            'El nombre original de una imagen no es válido.'
+                        );
+                    }
+
+                    // Preparar los metadatos que se guardarán en PostgreSQL.
+                    $datosMetadatos = [
+                        'source' => $origenFrontend,
+                        'nombre_original' => $nombre
+                    ];
+
+                    // Añadir la imagen a la lista del servicio coordinador.
+                    $imagenes[] = [
+                        'ruta_temporal' => $rutaTemporal,
+                        'origen' => $origen,
+                        'metadatos' => $datosMetadatos
+                    ];
+                }
+
+            } elseif (!empty($metadatos)) {
+
+                // No puede haber metadatos si no se han enviado imágenes.
+                throw new InvalidArgumentException(
+                    'Se han recibido metadatos sin archivos de imagen.'
+                );
+            }
+
+            // Obtener el índice de la imagen principal.
+            $indicePrincipal = $this->obtenerIndiceImagen(
+                $_POST['principal'] ?? ''
+            );
+
+            // Obtener el índice de la imagen de referencia.
+            $indiceReferencia = $this->obtenerIndiceImagen(
+                $_POST['referencia'] ?? ''
+            );
+
+            // Comprobar que los índices correspondan a imágenes recibidas.
+            foreach ([$indicePrincipal, $indiceReferencia] as $indice) {
+                if (
+                    $indice !== null
+                    && ($indice < 0 || $indice >= count($imagenes))
+                ) {
+                    throw new InvalidArgumentException(
+                        'El índice de una imagen seleccionada no es válido.'
+                    );
+                }
+            }
+
+            // Crear el personaje y almacenar toda su galería.
+            $resultado = $this->crearPersonajeService->crear(
+                $datos,
+                $imagenes,
+                $indicePrincipal,
+                $indiceReferencia
+            );
 
             // Devolver el identificador del personaje creado.
             Respuesta::json([
@@ -108,20 +276,23 @@ class PersonajeController
                 'mensaje' => 'El personaje se ha creado correctamente.',
                 'personaje_id' => $resultado['id']
             ], 201);
+
         } catch (JsonException $error) {
 
-            // El contenido recibido no es un JSON válido.
+            // El contenido JSON recibido no es válido.
             Respuesta::json([
                 'success' => false,
                 'error' => 'El contenido JSON enviado no es válido.'
             ], 400);
+
         } catch (InvalidArgumentException $error) {
 
-            // Error de validación de los datos del personaje.
+            // Error de validación de los datos o archivos recibidos.
             Respuesta::json([
                 'success' => false,
                 'error' => $error->getMessage()
             ], 400);
+
         } catch (Throwable $error) {
 
             // Registrar el error real para facilitar su diagnóstico.
@@ -136,6 +307,33 @@ class PersonajeController
             ], 500);
         }
     }
+
+    /**
+     * Convierte un índice recibido desde el formulario en un entero.
+     *
+     * @param mixed $valor Valor recibido desde POST.
+     * @return int|null Índice validado o null si está vacío.
+     */
+    private function obtenerIndiceImagen(mixed $valor): ?int
+    {
+        // Un valor vacío indica que no se ha seleccionado esa imagen.
+        if ($valor === '') {
+            return null;
+        }
+
+        // Validar que el valor represente un número entero.
+        $indice = filter_var($valor, FILTER_VALIDATE_INT);
+
+        if ($indice === false) {
+            throw new InvalidArgumentException(
+                'El índice de una imagen seleccionada no es válido.'
+            );
+        }
+
+        return $indice;
+    }
+
+
     /**
      * Obtiene un personaje mediante su identificador.
      *

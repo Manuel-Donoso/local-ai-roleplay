@@ -293,13 +293,13 @@
         (usado por subir, generar y promover secundaria)
      ============================================================ */
 
-    function applyMainImage(url, source) {
+    function applyMainImage(url, source, nombreOriginal = null) {
         // Comprobar si la imagen ya existe en la galería.
         let imagenExistente = galleryImages.find((img) => img.url === url);
 
         // Si no existe, añadirla a la colección.
         if (!imagenExistente) {
-            imagenExistente = { url, source };
+            imagenExistente = { url, source, nombreOriginal };
             galleryImages.push(imagenExistente);
         }
 
@@ -332,7 +332,7 @@
             if (!file) return;
 
             const url = URL.createObjectURL(file);
-            applyMainImage(url, "upload");
+            applyMainImage(url, "upload", file.name);
         });
     }
 
@@ -717,10 +717,11 @@
                         // cambiar la imagen principal ni la imagen de ficha.
                         const imagenExistente = galleryImages.find((img) => img.url === urlImagen);
 
-                        if (!imagenExistente) {
+                       if (!imagenExistente) {
                             galleryImages.push({
                                 url: urlImagen,
                                 source: "retouched",
+                                nombreOriginal: null,
                             });
                         }
 
@@ -789,14 +790,62 @@
             botonGuardar.textContent = "Guardando personaje...";
 
             try {
-                // Enviar los datos a la API.
+           // Crear el formulario multipart.
+                const formData = new FormData();
+
+                // Añadir los datos del personaje.
+                formData.append("datos", JSON.stringify(datosPersonaje));
+
+                // Obtener los índices de las imágenes seleccionadas.
+                const indicePrincipal = galleryImages.indexOf(mainImage);
+                const indiceReferencia = galleryImages.indexOf(characterImage);
+
+                // Añadir los índices de las imágenes.
+                formData.append(
+                    "principal",
+                    indicePrincipal >= 0 ? String(indicePrincipal) : ""
+                );
+
+                formData.append(
+                    "referencia",
+                    indiceReferencia >= 0 ? String(indiceReferencia) : ""
+                );
+
+                // Preparar los metadatos de la galería.
+                const metadatosImagenes = galleryImages.map((img) => ({
+                    source: img.source,
+                    nombre_original: img.nombreOriginal ?? null,
+                }));
+
+                formData.append(
+                    "metadatos_imagenes",
+                    JSON.stringify(metadatosImagenes)
+                );
+
+                // Recuperar y adjuntar todas las imágenes.
+                for (let i = 0; i < galleryImages.length; i++) {
+                    const imagen = galleryImages[i];
+
+                    const respuestaImagen = await fetch(imagen.url);
+
+                    if (!respuestaImagen.ok) {
+                        throw new Error(`No se pudo recuperar la imagen ${i + 1}.`);
+                    }
+
+                    const blob = await respuestaImagen.blob();
+
+                    const nombreArchivo =
+                        imagen.nombreOriginal || `imagen-${i + 1}.png`;
+
+                    formData.append("imagenes[]", blob, nombreArchivo);
+                }
+
+                // Enviar los datos y las imágenes a la API.
+                // El navegador establecerá automáticamente Content-Type.
                 const respuesta = await fetch("/api/personajes", {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify(datosPersonaje),
-                });
+                    body: formData,
+                });             
 
                 // Recuperar la respuesta JSON del servidor.
                 const resultado = await respuesta.json();

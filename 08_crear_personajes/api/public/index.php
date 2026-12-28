@@ -52,6 +52,8 @@ require_once __DIR__ . '/../src/Services/Imagenes/AlmacenamientoImagenService.ph
 require_once __DIR__ . '/../src/Services/Imagenes/PersonajeImagenService.php';
 require_once __DIR__ . '/../src/Services/Imagenes/SubidaImagenService.php';
 require_once __DIR__ . '/../src/Services/Imagenes/AlmacenamientoTemporalImagenService.php';
+// Servicio coordinador de la creación de personajes y su galería.
+require_once __DIR__ . '/../src/Services/CrearPersonajeService.php';
 
 // ------------------------------------------------------------
 // INSTANCIACIÓN DE SERVICIOS DE IMÁGENES
@@ -134,6 +136,15 @@ $comfyUIController = new ComfyUIController(
 // INSTANCIACIÓN DEL CONTROLADOR DE PERSONAJES
 // ------------------------------------------------------------
 
+// Servicio encargado de coordinar la creación del personaje
+// y el almacenamiento inicial de toda su galería.
+$crearPersonajeService = new CrearPersonajeService(
+    Conexion::obtener(),
+    new Personaje(),
+    $almacenamientoImagenService,
+    $personajeImagenService
+);
+
 // Servicio encargado de la lógica de negocio de los personajes.
 $personajeService = new PersonajeService();
 
@@ -141,8 +152,10 @@ $personajeService = new PersonajeService();
 $personajeController = new PersonajeController(
     $personajeService,
     $personajeImagenService,
-    $subidaImagenService
+    $subidaImagenService,
+    $crearPersonajeService
 );
+
 
 // ------------------------------------------------------------
 // CREACIÓN DEL ROUTER

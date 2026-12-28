@@ -126,8 +126,13 @@ class PersonajeImagenService
                     | JSON_UNESCAPED_SLASHES
             );
 
-        // Inicia la transacción.
-        $this->conexion->beginTransaction();
+        // Comprobar si ya existe una transacción externa.
+        $transaccionPropia = !$this->conexion->inTransaction();
+
+        // Iniciar una transacción únicamente si no existe otra.
+        if ($transaccionPropia) {
+            $this->conexion->beginTransaction();
+        }
 
         try {
 
@@ -245,14 +250,23 @@ class PersonajeImagenService
             $imagenId = (int) $consulta->fetchColumn();
 
             // Confirma todos los cambios.
-            $this->conexion->commit();
+            // Confirmar únicamente si esta operación inició la transacción.
+            if ($transaccionPropia) {
+                $this->conexion->commit();
+            }
 
             return $imagenId;
         } catch (Throwable $e) {
 
             // Revierte los cambios si la operación falla.
             if ($this->conexion->inTransaction()) {
-                $this->conexion->rollBack();
+                // Revertir únicamente si esta operación inició la transacción.
+                if (
+                    $transaccionPropia
+                    && $this->conexion->inTransaction()
+                ) {
+                    $this->conexion->rollBack();
+                }
             }
 
             throw $e;
