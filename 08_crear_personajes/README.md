@@ -1,320 +1,296 @@
-# Miniproyecto 07 – Dar memoria al chat
+# Miniproyecto 08 - Creación de personajes
 
 ## 1. Descripción
 
-Este miniproyecto implementa un sistema de memoria para el chat de rol, permitiendo que los personajes recuerden información de conversaciones anteriores y mantengan la continuidad de sus historias.
+Aplicación web para crear y gestionar personajes ficticios destinados a un sistema de conversación de rol.
 
-El sistema utiliza **Ollama** para generar respuestas y procesar recuerdos, y **PostgreSQL con pgvector** para almacenar la información.
+Permite introducir los datos de personalidad e identidad del personaje, generar imágenes mediante ComfyUI, retocar imágenes existentes y organizar una galería de imágenes asociada a cada personaje.
 
-El objetivo es que cada personaje disponga de recuerdos persistentes, sin depender exclusivamente del historial de mensajes de la conversación actual.
+Los personajes y sus imágenes se almacenan en PostgreSQL y en el sistema de archivos, respectivamente.
 
 ## 2. Tecnologías utilizadas
 
-- PHP: lógica de negocio y API.
-- JavaScript: comunicación con la API.
-- PostgreSQL 18: almacenamiento de conversaciones y memorias.
-- pgvector: soporte para almacenar vectores de representación.
-- Ollama: generación de respuestas y procesamiento de memorias.
-- Qwen 3.5 9B: modelo utilizado.
-- Docker Compose: ejecución de los servicios.
-- Bash y Python 3: automatización de pruebas.
+- **PHP 8.4:** backend y API REST.
+- **JavaScript:** lógica de la interfaz y comunicación con la API.
+- **HTML5 y CSS3:** estructura y presentación de la aplicación.
+- **PostgreSQL 18:** almacenamiento de personajes y metadatos de imágenes.
+- **Docker y Docker Compose:** ejecución y organización de los servicios.
+- **ComfyUI:** generación y modificación de imágenes.
+- **Ollama:** servicio local de modelos de lenguaje.
+- **Nginx:** servidor web y proxy de acceso a la aplicación.
+- **GD:** validación y procesamiento de imágenes en PHP.
 
-### Configuración de Ollama
+## 3. Arquitectura del proyecto
 
-Se establece un contexto predeterminado de 12.288 tokens:
+El proyecto está organizado en varios servicios Docker independientes:
 
-```yaml
-- OLLAMA_CONTEXT_LENGTH=12288
-```
+| Servicio   | Función                                 |
+| ---------- | --------------------------------------- |
+| `web`      | Servidor Nginx y aplicación frontend.   |
+| `api_php`  | Backend PHP y API REST.                 |
+| `postgres` | Base de datos PostgreSQL.               |
+| `comfyui`  | Generación y modificación de imágenes.  |
+| `ollama`   | Ejecución local de modelos de lenguaje. |
 
-Esta configuración permite procesar bloques de conversación más extensos durante la generación de memorias.
+### Organización del código
 
-## 3. Arquitectura del sistema de memoria
+- `api/public/`: punto de entrada de la API.
+- `api/routes/`: definición de rutas.
+- `api/src/Controllers/`: controladores HTTP.
+- `api/src/Models/`: modelos de acceso a datos.
+- `api/src/Services/`: lógica de negocio.
+- `api/src/Database/`: conexión con PostgreSQL.
+- `web/public/`: interfaz web y recursos públicos.
+- `web/public/assets/js/`: código JavaScript.
+- `web/public/assets/css/`: hojas de estilo.
+- `web/pages/`: páginas de la aplicación.
+- `workflows/`: flujos de trabajo de ComfyUI.
+- `storage/`: almacenamiento persistente de imágenes y archivos temporales.
 
-El sistema se divide en tres niveles:
+## 4. Funcionalidades
 
-### 3.1. Memoria corta
+### 4.1. Creación de personajes
 
-Contiene los últimos mensajes individuales de una conversación.
+El formulario permite definir:
 
-Características:
+- Nombre.
+- Descripción.
+- Personalidad.
+- Apariencia.
+- Historia personal.
+- Forma de hablar.
+- Comportamiento.
+- System prompt.
 
-- Se mantiene separada para cada conversación.
-- Recupera los últimos mensajes almacenados en PostgreSQL.
-- Se utiliza como contexto inmediato para generar la siguiente respuesta.
-- No depende de un historial almacenado en memoria en JavaScript.
+Los campos opcionales pueden permanecer vacíos.
 
-### 3.2. Memoria media
+El backend valida y normaliza los datos antes de almacenarlos en PostgreSQL.
 
-Almacena resúmenes de bloques de conversación.
+### 4.2. Generación de imágenes
 
-Características:
+La aplicación permite generar imágenes de personajes mediante ComfyUI.
 
-- Se genera cada 20 mensajes nuevos.
-- Se tienen en cuenta tanto los mensajes del usuario como los del personaje.
-- Cada bloque termina siempre con una respuesta del personaje.
-- Cada memoria media pertenece a una conversación concreta.
-- Se conserva la relación con los identificadores de los mensajes originales.
+El proceso utiliza una petición a la API para iniciar la generación y posteriormente consulta su estado hasta obtener el resultado.
 
-El resumen recoge información relevante para mantener la continuidad de la conversación: acontecimientos, decisiones, relaciones, preferencias y acuerdos.
+Las imágenes generadas se guardan inicialmente en un directorio temporal.
 
-### 3.3. Memoria larga
+### 4.3. Modificación de imágenes
 
-Almacena recuerdos independientes y duraderos del personaje.
+También permite modificar imágenes existentes mediante un flujo de trabajo de edición de ComfyUI basado en Qwen Image Edit.
 
-Características:
+La imagen modificada se incorpora a la galería como una nueva imagen, sin sustituir automáticamente las anteriores.
 
-- Se comparte entre todas las conversaciones del mismo personaje.
-- Nunca se comparte entre personajes diferentes.
-- Se genera mediante la consolidación de tres memorias medias pendientes.
-- Puede contener varios recuerdos procedentes de una misma memoria media.
-- Varias memorias medias pueden contribuir a un mismo recuerdo largo.
-- Los recuerdos se pueden consultar conjuntamente.
+### 4.4. Galería de imágenes
 
-Las cinco categorías permitidas son:
+Cada personaje puede tener varias imágenes.
 
-| Categoría         | Contenido                                              |
-| ----------------- | ------------------------------------------------------ |
-| `identidad`       | Identidad y características permanentes del personaje. |
-| `preferencias`    | Gustos, preferencias y aversiones.                     |
-| `relaciones`      | Relaciones con otros personajes y personas.            |
-| `acontecimientos` | Acontecimientos importantes vividos.                   |
-| `acuerdos`        | Promesas, compromisos y decisiones compartidas.        |
+La galería permite:
 
-### 3.4. Consolidación de memoria larga
+- Subir imágenes desde el equipo.
+- Generar imágenes mediante ComfyUI.
+- Incorporar imágenes retocadas.
+- Seleccionar una imagen principal.
+- Seleccionar una imagen de referencia o de ficha.
+- Mantener varias imágenes independientes.
 
-El procesamiento distingue tres operaciones:
+La imagen principal y la imagen de referencia son selecciones independientes y opcionales.
 
-- **Crear:** cuando aparece un recuerdo importante que todavía no existe.
-- **Actualizar:** cuando cambia información de un recuerdo existente.
-- **Conservar:** cuando el recuerdo continúa siendo válido y no necesita modificaciones.
+### 4.5. Almacenamiento
 
-Cuando se actualiza un recuerdo, se conserva su identificador original.
+Las imágenes se guardan en una carpeta individual para cada personaje:
 
-No se realizan eliminaciones automáticas de recuerdos.
+`storage/personajes/{id_personaje}/`
 
-## 4. Relación entre memorias
+Cada archivo recibe un nombre aleatorio para evitar colisiones y conservar una organización uniforme.
 
-La memoria corta y media pertenecen a una conversación. La memoria larga pertenece al personaje.
+En PostgreSQL se almacena la ruta relativa del archivo y sus metadatos.
 
-| Nivel | Relación     | Alcance               |
-| ----- | ------------ | --------------------- |
-| Corta | Conversación | Mensajes recientes    |
-| Media | Conversación | Resúmenes             |
-| Larga | Personaje    | Recuerdos compartidos |
+Se admiten imágenes JPEG, PNG y WebP, con validaciones de tamaño y dimensiones.
 
-La tabla auxiliar `app.memoria_media_procesada` permite registrar qué memorias medias han participado en la consolidación de recuerdos largos.
+## 5. Base de datos
 
-Su funcionamiento permite:
+La aplicación utiliza PostgreSQL con el esquema `app`.
 
-- Relacionar una memoria media con varias memorias largas.
-- Relacionar varias memorias medias con una misma memoria larga.
-- Registrar una memoria media sin aportaciones a memoria larga mediante una relación con `NULL`.
-- Evitar procesar nuevamente una memoria media ya consolidada.
-- Impedir relaciones entre memorias pertenecientes a personajes diferentes.
+### Tabla `app.personajes`
 
-Se utilizan restricciones, claves foráneas y un trigger para mantener la integridad de estas relaciones.
+Almacena los datos de cada personaje, incluyendo su información descriptiva, personalidad, comportamiento y system prompt.
 
-## 5. Flujo de funcionamiento del chat
+### Tabla `app.personajes_imagenes`
 
-El procesamiento de un mensaje sigue este orden:
-
-1. JavaScript envía el identificador de la conversación y el contenido del mensaje.
-2. PHP comprueba que la conversación está activa y recupera sus datos.
-3. El mensaje del usuario se guarda en PostgreSQL.
-4. Se recupera la configuración y personalidad del personaje desde la base de datos.
-5. Se recuperan los mensajes recientes para construir el contexto.
-6. PHP envía el contexto a Ollama.
-7. Ollama genera la respuesta del personaje.
-8. La respuesta se guarda en PostgreSQL.
-9. Se comprueba si corresponde generar una nueva memoria media.
-10. Si hay tres memorias medias pendientes, se intenta consolidar la memoria larga.
-11. PHP devuelve la respuesta del personaje al navegador.
-
-### Gestión de errores
-
-La generación de memorias está separada del funcionamiento principal del chat.
-
-Si falla el procesamiento de una memoria:
-
-- Se registra el error mediante `error_log`.
-- No se pierde la respuesta generada por el personaje.
-- El usuario puede continuar conversando.
-- Las memorias pendientes permanecen disponibles para futuros intentos.
-
-Si Ollama falla durante la generación normal de una respuesta, el mensaje del usuario permanece guardado en PostgreSQL.
-
-## 6. Estructura de la base de datos
-
-### Tabla `app.mensajes`
-
-Almacena los mensajes individuales de las conversaciones.
+Almacena la información de las imágenes asociadas a cada personaje.
 
 Entre sus campos se encuentran:
 
-- `id`
-- `conversacion_id`
-- `emisor_tipo`
-- `tipo_contenido`
-- `contenido`
-- `metadatos`
-- `creado_en`
+- `id`: identificador de la imagen.
+- `personaje_id`: personaje al que pertenece.
+- `ruta`: ruta relativa del archivo.
+- `descripcion`: descripción de la imagen.
+- `prompt`: prompt utilizado, cuando corresponde.
+- `origen`: procedencia de la imagen.
+- `metadatos`: información adicional en JSONB.
+- `orden`: posición dentro de la galería.
+- `es_principal`: indica si es la imagen principal.
+- `es_referencia`: indica si es la imagen de ficha.
+- `activa`: indica si la imagen está activa.
+- `creado_en`: fecha de creación.
 
-### Tabla `app.memorias`
+Los posibles valores de origen son:
 
-Almacena las memorias medias y largas.
+- `subida`: imagen incorporada desde el equipo.
+- `comfyui`: imagen generada o modificada mediante ComfyUI.
 
-Campos principales:
+Los metadatos conservan también el origen concreto del frontend (`upload`, `generated` o `retouched`) y el nombre original del archivo cuando existe.
 
-- `id`
-- `personaje_id`
-- `conversacion_id`
-- `tipo_memoria`
-- `categoria`
-- `contenido`
-- `importancia`
-- `mensaje_desde_id`
-- `mensaje_hasta_id`
-- `embedding`
-- `ultima_activacion`
-- `creado_en`
+## 6. Arquitectura del backend
 
-El campo `tipo_memoria` distingue entre `medio` y `largo`.
+El backend separa las responsabilidades entre controladores, modelos y servicios.
 
-Las memorias medias tienen asociada una conversación. Las memorias largas pertenecen al personaje y utilizan `conversacion_id = NULL`.
+### Servicios principales
 
-### Tabla `app.memoria_media_procesada`
+**CrearPersonajeService**
 
-Registra las relaciones entre memorias medias y largas.
+Coordina la creación del personaje y el almacenamiento inicial de toda su galería.
 
-Campos principales:
+Se encarga de:
 
-- `id`
-- `memoria_media_id`
-- `memoria_larga_id`
-- `personaje_id`
-- `creado_en`
+1. Validar los índices de las imágenes seleccionadas.
+2. Iniciar una transacción de PostgreSQL.
+3. Crear el registro del personaje.
+4. Guardar las imágenes en su carpeta.
+5. Registrar cada imagen en PostgreSQL.
+6. Confirmar la transacción si todo ha terminado correctamente.
 
-La columna `memoria_larga_id` permite valores `NULL` cuando una memoria media no aporta ningún recuerdo duradero.
+Si se produce un error, revierte la transacción y elimina los archivos y el directorio creados durante la operación.
 
-## 7. API
+**AlmacenamientoImagenService**
 
-### Enviar un mensaje
+Gestiona el almacenamiento físico de las imágenes, la creación de directorios, la validación de archivos y su eliminación.
 
-**POST** `/api/mensajes`
+**PersonajeImagenService**
 
-Formato JSON:
+Gestiona los registros de imágenes en PostgreSQL, incluyendo el orden de la galería y las selecciones de imagen principal y de referencia.
 
-```json
-{
-  "conversacion_id": 3,
-  "contenido": "Hola, ¿cómo estás?"
-}
-```
+También permite trabajar dentro de una transacción externa sin confirmar por su cuenta una transacción que no haya iniciado.
 
-La respuesta incluye:
+**SubidaImagenService**
 
-- `success`
-- `conversacion`
-- `mensaje_usuario`
-- `mensaje_personaje`
+Gestiona la incorporación de imágenes a personajes ya existentes.
 
-### Recuperar el historial
+**PersonajeService**
 
-**GET** `/api/mensajes?conversacion_id=3`
+Centraliza las operaciones habituales de gestión de personajes.
 
-Permite recuperar el historial de una conversación.
+## 7. API REST
 
-## 8. Automatización de pruebas
+Entre las rutas implementadas se encuentran:
 
-Se incorpora el script:
+| Método | Endpoint                           | Función                                         |
+| ------ | ---------------------------------- | ----------------------------------------------- |
+| GET    | `/api/personajes/{id}`             | Obtener un personaje y su galería.              |
+| POST   | `/api/personajes`                  | Crear un personaje con sus imágenes opcionales. |
+| GET    | `/api/comfyui/modelos`             | Obtener los checkpoints disponibles.            |
+| POST   | `/api/imagenes/generar`            | Iniciar una generación de imagen.               |
+| GET    | `/api/imagenes/generar/{promptId}` | Consultar el estado de una generación.          |
+| POST   | `/api/imagenes/modificar`          | Modificar una imagen mediante ComfyUI.          |
+| GET    | `/api/imagenes/temporal/{nombre}`  | Recuperar una imagen temporal.                  |
 
-`probar_memoria.sh`
+### Creación de personajes
 
-Permite enviar automáticamente mensajes a una conversación para probar el sistema de memoria.
+La petición `POST /api/personajes` utiliza `multipart/form-data`.
 
-Características:
+Incluye:
 
-- Utiliza una conversación fija.
-- Dispone de diez mensajes diferentes.
-- Repite los mensajes cíclicamente.
-- Permite indicar el número de mensajes que se enviarán.
-- Espera la respuesta del personaje antes de continuar.
-- Muestra las respuestas en el terminal.
-- Comprueba que la API devuelve `success: true`.
-- Se detiene si ocurre un error.
+- `datos`: información del personaje en formato JSON.
+- `imagenes[]`: archivos de la galería.
+- `principal`: índice de la imagen principal.
+- `referencia`: índice de la imagen de referencia.
+- `metadatos_imagenes`: metadatos de las imágenes en formato JSON.
 
-### Requisitos
+Las imágenes son opcionales. Si no se adjuntan, se crea únicamente el registro del personaje.
 
-- Bash.
-- curl.
-- Python 3.
+## 8. Configuración y ejecución
 
-No necesita instalar jq.
+El proyecto se ejecuta mediante Docker Compose.
 
-### Ejecución
-
-Desde la carpeta del proyecto:
+Desde el directorio del proyecto:
 
 ```bash
-chmod +x probar_memoria.sh
+docker compose up -d
 ```
 
-Enviar 20 mensajes:
+Para consultar el estado de los servicios:
 
 ```bash
-./probar_memoria.sh
+docker compose ps
 ```
 
-Enviar una cantidad concreta:
+Para consultar los registros:
 
 ```bash
-./probar_memoria.sh 40
+docker compose logs -f
 ```
 
-El script utiliza actualmente la conversación con identificador `3`. Si se quiere probar otra conversación, debe modificarse la variable `CONVERSACION_ID` del archivo.
+Para detener los servicios:
 
-## 9. Pruebas realizadas
+```bash
+docker compose down
+```
 
-Durante el desarrollo se han comprobado los siguientes aspectos:
+### Acceso
 
-- Persistencia de mensajes en PostgreSQL.
-- Recuperación de mensajes recientes.
-- Generación de memorias medias.
-- Cierre de los bloques de memoria media en respuestas del personaje.
-- Recuperación de memorias medias pendientes.
-- Consolidación de tres memorias medias.
-- Creación de recuerdos largos independientes.
-- Actualización de recuerdos conservando sus identificadores.
-- Relaciones múltiples entre memorias medias y largas.
-- Registro de memorias medias sin aportaciones a memoria larga.
-- Integridad de las relaciones mediante claves foráneas y triggers.
-- Gestión de errores de generación de memorias.
-- Aumento del contexto de Ollama a 12.288 tokens.
-- Envío automatizado de mensajes mediante `probar_memoria.sh`.
-- Visualización de las respuestas del personaje durante las pruebas.
+La aplicación web está disponible en:
 
-## 10. Decisiones de diseño
+`http://localhost:8082`
 
-Se han establecido las siguientes reglas para mantener una arquitectura preparada para futuras ampliaciones:
+La API se encuentra disponible a través del mismo servidor Nginx.
 
-1. PostgreSQL es la fuente de verdad de las conversaciones y las memorias.
-2. JavaScript no envía la personalidad ni la configuración del personaje.
-3. Las memorias medias se mantienen independientes por conversación.
-4. Las memorias largas son compartidas por todas las conversaciones del mismo personaje.
-5. No se comparten recuerdos entre personajes diferentes.
-6. Las memorias largas se almacenan como recuerdos independientes, no como un único resumen general.
-7. Las actualizaciones conservan los identificadores de los recuerdos.
-8. No se eliminan automáticamente recuerdos largos.
-9. Los errores de memoria no deben interrumpir el funcionamiento normal del chat.
-10. El diseño debe permitir incorporar varios personajes y múltiples conversaciones en el futuro.
+### Almacenamiento persistente
+
+Los datos de PostgreSQL y los archivos de imágenes se mantienen mediante los volúmenes y directorios configurados en Docker Compose.
+
+Las imágenes de los personajes se almacenan fuera del código de la aplicación, dentro del directorio persistente `storage`.
+
+## 9. Validaciones y gestión de errores
+
+El sistema incorpora controles para evitar problemas durante la subida y almacenamiento de imágenes:
+
+- Validación del formato real del archivo.
+- Validación del tamaño y dimensiones.
+- Comprobación de los archivos temporales.
+- Validación de los índices de imagen principal y referencia.
+- Comprobación de la correspondencia entre imágenes y metadatos.
+- Nombres aleatorios para los archivos almacenados.
+- Validación de rutas para evitar accesos fuera del directorio permitido.
+- Limpieza de archivos y directorios cuando falla la creación.
+
+La creación del personaje y el registro de su galería se realizan dentro de una transacción de PostgreSQL. Si el almacenamiento de alguna imagen falla, se revierte la operación en la base de datos y se eliminan los archivos creados.
+
+## 10. Pruebas realizadas
+
+Se han realizado pruebas de funcionamiento del proceso de creación y almacenamiento.
+
+| Prueba                                                                | Resultado |
+| --------------------------------------------------------------------- | --------- |
+| Crear un personaje sin imágenes.                                      | Correcto. |
+| Crear un personaje con una imagen subida.                             | Correcto. |
+| Crear un personaje con varias imágenes.                               | Correcto. |
+| Incorporar imágenes generadas mediante ComfyUI.                       | Correcto. |
+| Incorporar imágenes retocadas mediante ComfyUI.                       | Correcto. |
+| Seleccionar imagen principal.                                         | Correcto. |
+| Seleccionar imagen de referencia.                                     | Correcto. |
+| Conservar el orden de la galería.                                     | Correcto. |
+| Registrar origen y metadatos en PostgreSQL.                           | Correcto. |
+| Comprobar la existencia física de los archivos.                       | Correcto. |
+| Recuperar un personaje junto con su galería.                          | Correcto. |
+| Simular un error durante el almacenamiento.                           | Correcto. |
+| Revertir la transacción y limpiar los archivos creados tras un error. | Correcto. |
 
 ## 11. Estado del miniproyecto
 
-**Finalizado.**
+El miniproyecto 08 tiene implementado el proceso de creación de personajes y la gestión inicial de sus imágenes.
 
-El sistema dispone de los tres niveles de memoria y de un mecanismo de consolidación de recuerdos largos.
+Se ha comprobado el funcionamiento de la creación con y sin imágenes, la incorporación de imágenes subidas, generadas y retocadas, la persistencia en PostgreSQL y el almacenamiento físico.
 
-Se ha comprobado el funcionamiento mediante conversaciones reales con Ollama, consultas directas a PostgreSQL y pruebas automatizadas.
+También se ha probado la gestión de errores, incluyendo la reversión de la transacción y la limpieza de los archivos creados.
 
-El proyecto queda preparado para integrarse con los siguientes desarrollos de la aplicación de rol.
+**Estado: finalizado.**
