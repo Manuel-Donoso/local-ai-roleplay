@@ -156,3 +156,26 @@
 
   .home-card { padding: 20px 18px; }
 }
+
+/* ---------- Estado deshabilitado (gris) ---------- */
+
+.home-card.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+  filter: grayscale(100%);
+  pointer-events: none; /* Bloquea hover y clics */
+  background-color: rgba(24, 21, 20, 0.55);
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+}
+
+.home-card.is-disabled .home-card__title,
+.home-card.is-disabled .home-card__desc {
+  color: var(--text-muted);
+}
+
+.home-card.is-disabled .home-card__cta {
+  color: #b5ada9;
+  background-color: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}

@@ -21,7 +21,7 @@
 
     <section class="home-grid" aria-label="Secciones del sitio">
 
-      <!-- Tarjeta 1: Crear personaje -->
+      <!-- Tarjeta 1: Crear personaje (Activa) -->
       <a class="home-card" href="/pages/crear_personaje.html">
         <div class="home-card__icon" aria-hidden="true">🧙</div>
         <h2 class="home-card__title">Crear personaje</h2>
@@ -32,7 +32,7 @@
         <span class="home-card__cta">Ir a crear →</span>
       </a>
 
-      <!-- Tarjeta 2: Chat -->
+      <!-- Tarjeta 2: Chat (Activa) -->
       <a class="home-card" href="/pages/chat.html">
         <div class="home-card__icon" aria-hidden="true">💬</div>
         <h2 class="home-card__title">Chat</h2>
@@ -43,10 +43,76 @@
         <span class="home-card__cta">Abrir chat →</span>
       </a>
 
+      <!-- Tarjeta 3: Listar personajes (Deshabilitada) -->
+      <a class="home-card is-disabled" href="#" aria-disabled="true" tabindex="-1">
+        <div class="home-card__icon" aria-hidden="true">📋</div>
+        <h2 class="home-card__title">Listar personajes</h2>
+        <p class="home-card__desc">
+          Explora, edita o elimina los personajes que has creado y
+          gestiona sus detalles rápidamente.
+        </p>
+        <span class="home-card__cta">Próximamente</span>
+      </a>
+
+      <!-- Tarjeta 4: Crear mundos (Deshabilitada) -->
+      <a class="home-card is-disabled" href="#" aria-disabled="true" tabindex="-1">
+        <div class="home-card__icon" aria-hidden="true">🌍</div>
+        <h2 class="home-card__title">Crear mundos</h2>
+        <p class="home-card__desc">
+          Define ambientaciones, reglas, lugares y lore para dar
+          contexto a tus personajes e historias.
+        </p>
+        <span class="home-card__cta">Próximamente</span>
+      </a>
+
+      <!-- Tarjeta 5: Crear historias (Deshabilitada) -->
+      <a class="home-card is-disabled" href="#" aria-disabled="true" tabindex="-1">
+        <div class="home-card__icon" aria-hidden="true">📖</div>
+        <h2 class="home-card__title">Crear historias</h2>
+        <p class="home-card__desc">
+          Inicia una nueva narrativa combinando tus personajes,
+          mundos y el tono de escritura que prefieras.
+        </p>
+        <span class="home-card__cta">Próximamente</span>
+      </a>
+
+      <!-- Tarjeta 6: Crear avatares (Deshabilitada) -->
+      <a class="home-card is-disabled" href="#" aria-disabled="true" tabindex="-1">
+        <div class="home-card__icon" aria-hidden="true">🎨</div>
+        <h2 class="home-card__title">Crear avatares</h2>
+        <p class="home-card__desc">
+          Genera y personaliza retratos visuales para dar rostro
+          a tus personajes y acompañantes.
+        </p>
+        <span class="home-card__cta">Próximamente</span>
+      </a>
+
+      <!-- Tarjeta 7: Mis historias (Deshabilitada) -->
+      <a class="home-card is-disabled" href="#" aria-disabled="true" tabindex="-1">
+        <div class="home-card__icon" aria-hidden="true">📚</div>
+        <h2 class="home-card__title">Mis historias</h2>
+        <p class="home-card__desc">
+          Accede a tus relatos guardados, retoma escenas anteriores
+          y organiza tus campañas en curso.
+        </p>
+        <span class="home-card__cta">Próximamente</span>
+      </a>
+
+      <!-- Tarjeta 8: Cuenta (Deshabilitada) -->
+      <a class="home-card is-disabled" href="#" aria-disabled="true" tabindex="-1">
+        <div class="home-card__icon" aria-hidden="true">👤</div>
+        <h2 class="home-card__title">Cuenta</h2>
+        <p class="home-card__desc">
+          Administra tu perfil, preferencias de la aplicación,
+          modelos y ajustes de privacidad.
+        </p>
+        <span class="home-card__cta">Próximamente</span>
+      </a>
+
     </section>
 
     <footer class="home-footer">
-      <p>© <span id="year"></span> Chat IA</p>
+      <p>© <span id="year"></span> Chat IA. Creado por Manuel Jesús Donoso Pérez</p>
     </footer>
 
   </main>
@@ -54,6 +120,11 @@
   <script>
     // Año dinámico en el footer
     document.getElementById("year").textContent = new Date().getFullYear();
+
+    // Evitar navegación en tarjetas deshabilitadas
+    document.querySelectorAll(".home-card.is-disabled").forEach((card) => {
+      card.addEventListener("click", (e) => e.preventDefault());
+    });
   </script>
 
 </body>

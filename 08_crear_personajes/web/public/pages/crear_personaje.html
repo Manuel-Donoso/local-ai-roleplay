@@ -118,10 +118,23 @@
                                 placeholder="Instrucciones completas que recibirá Ollama para interpretar al personaje..."
                             ></textarea>
                         </div>
-
                         <!-- ============================================================
-           IMAGEN PRINCIPAL
-           ============================================================ -->
+                        MEMORIAS LARGAS DEL PERSONAJE
+                         ============================================================ -->
+                        <div class="form-section-title">Memorias del personaje</div>
+
+                        <div class="memory-actions">
+                            <button type="button" id="openMemoryModal" class="memory-add-button">
+                                + Gestionar memorias
+                            </button>
+
+                            <span id="characterMemoryCount" class="gallery-count">
+                                0 memorias
+                            </span>
+                        </div>
+                        <!-- ============================================================
+                        IMAGEN PRINCIPAL
+                        ============================================================ -->
                         <div class="form-section-title">Imagen principal</div>
 
                         <div class="image-source-toggle" role="tablist">
@@ -475,5 +488,109 @@
                 </aside>
             </section>
         </main>
+
+        <!-- ==========================================
+             MODAL: MEMORIAS LARGAS DEL PERSONAJE
+        =========================================== -->
+        <div class="memory-modal" id="characterMemoryModal" aria-hidden="true" hidden>
+            <section
+                class="memory-modal-content"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="characterMemoryModalTitle"
+            >
+                <header class="memory-modal-header">
+                    <div>
+                        <h2 id="characterMemoryModalTitle">Memorias del personaje</h2>
+                        <p>Recuerdos permanentes compartidos entre conversaciones</p>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="memory-modal-close"
+                        id="closeCharacterMemoryModal"
+                        aria-label="Cerrar memorias"
+                        title="Cerrar"
+                    >
+                        &times;
+                    </button>
+                </header>
+
+                <div class="memory-modal-body">
+                    <!-- Botón para crear una memoria manual -->
+                    <div class="memory-actions">
+                        <button
+                            type="button"
+                            id="addCharacterMemoryButton"
+                            class="memory-add-button"
+                        >
+                            + Añadir memoria
+                        </button>
+                    </div>
+
+                    <!-- Formulario para añadir o editar una memoria -->
+                    <form id="characterMemoryForm" class="memory-form" hidden>
+                        <h3 id="characterMemoryFormTitle">Añadir memoria</h3>
+
+                        <div class="memory-form-field">
+                            <label for="characterMemoryCategory">Categoría</label>
+                            <select id="characterMemoryCategory" required>
+                                <option value="identidad">Identidad</option>
+                                <option value="preferencias">Preferencias</option>
+                                <option value="relaciones">Relaciones</option>
+                                <option value="acontecimientos">Acontecimientos</option>
+                                <option value="acuerdos">Acuerdos</option>
+                            </select>
+                        </div>
+
+                        <div class="memory-form-field">
+                            <label for="characterMemoryContent">Contenido</label>
+                            <textarea
+                                id="characterMemoryContent"
+                                rows="5"
+                                placeholder="Escribe el recuerdo que quieres guardar..."
+                                required
+                            ></textarea>
+                        </div>
+
+                        <div class="memory-form-field">
+                            <label for="characterMemoryImportance">Importancia (1-10)</label>
+                            <input
+                                type="number"
+                                id="characterMemoryImportance"
+                                min="1"
+                                max="10"
+                                value="5"
+                                required
+                            />
+                        </div>
+
+                        <div class="memory-form-actions">
+                            <button type="submit" id="saveCharacterMemoryButton">
+                                Guardar memoria
+                            </button>
+                            <button type="button" id="cancelCharacterMemoryButton">Cancelar</button>
+                        </div>
+                    </form>
+
+                    <!-- Estado y mensajes -->
+                    <div
+                        class="memory-status"
+                        id="characterMemoryStatus"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        Todavía no has añadido ninguna memoria.
+                    </div>
+
+                    <!-- Listado de memorias -->
+                    <div id="characterMemoryCategories"></div>
+                </div>
+
+                <footer class="memory-modal-footer">
+                    <span id="characterMemoryTotal">0 memorias</span>
+                </footer>
+            </section>
+        </div>
     </body>
 </html>

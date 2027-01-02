@@ -142,11 +142,14 @@ $crearPersonajeService = new CrearPersonajeService(
     Conexion::obtener(),
     new Personaje(),
     $almacenamientoImagenService,
-    $personajeImagenService
+    $personajeImagenService,
+    new Memoria()
 );
 
 // Servicio encargado de la lógica de negocio de los personajes.
-$personajeService = new PersonajeService();
+$personajeService = new PersonajeService(
+    new Memoria()
+);
 
 // Controlador de personajes con sus dependencias.
 $personajeController = new PersonajeController(

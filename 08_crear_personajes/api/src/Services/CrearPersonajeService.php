@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../Models/Personaje.php';
 require_once __DIR__ . '/Imagenes/AlmacenamientoImagenService.php';
 require_once __DIR__ . '/Imagenes/PersonajeImagenService.php';
+require_once __DIR__ . '/../Models/Memoria.php';
 
 
 
@@ -18,19 +19,21 @@ class CrearPersonajeService
     private Personaje $personaje;
     private AlmacenamientoImagenService $almacenamientoImagenService;
     private PersonajeImagenService $personajeImagenService;
+    private Memoria $memoria;
 
     public function __construct(
         PDO $conexion,
         Personaje $personaje,
         AlmacenamientoImagenService $almacenamientoImagenService,
-        PersonajeImagenService $personajeImagenService
+        PersonajeImagenService $personajeImagenService,
+        Memoria $memoria
     ) {
         $this->conexion = $conexion;
         $this->personaje = $personaje;
         $this->almacenamientoImagenService = $almacenamientoImagenService;
         $this->personajeImagenService = $personajeImagenService;
+        $this->memoria = $memoria;
     }
-
     /**
      * Crea un personaje y registra todas las imágenes de su galería.
      *
@@ -46,7 +49,8 @@ class CrearPersonajeService
         array $datos,
         array $imagenes = [],
         ?int $indicePrincipal = null,
-        ?int $indiceReferencia = null
+        ?int $indiceReferencia = null,
+        array $memorias = []
     ): array {
 
         // Comprobar que los índices pertenecen a la galería.
@@ -76,7 +80,54 @@ class CrearPersonajeService
                 );
             }
         }
+        // Validar los datos de las memorias iniciales.
+        foreach ($memorias as $memoria) {
 
+            // Cada memoria debe ser un array.
+            if (!is_array($memoria)) {
+                throw new InvalidArgumentException(
+                    'Los datos de una memoria no son válidos.'
+                );
+            }
+
+            // Comprobar que el contenido sea texto y no esté vacío.
+            if (
+                !isset($memoria['contenido'])
+                || !is_string($memoria['contenido'])
+                || trim($memoria['contenido']) === ''
+            ) {
+                throw new InvalidArgumentException(
+                    'El contenido de una memoria no es válido.'
+                );
+            }
+
+            // Comprobar que la categoría esté permitida.
+            if (
+                !isset($memoria['categoria'])
+                || !is_string($memoria['categoria'])
+                || !in_array(
+                    strtolower(trim($memoria['categoria'])),
+                    Memoria::CATEGORIAS_MEMORIA_LARGA,
+                    true
+                )
+            ) {
+                throw new InvalidArgumentException(
+                    'La categoría de una memoria no es válida.'
+                );
+            }
+
+            // Comprobar que la importancia sea un entero entre 1 y 10.
+            if (
+                !isset($memoria['importancia'])
+                || !is_int($memoria['importancia'])
+                || $memoria['importancia'] < 1
+                || $memoria['importancia'] > 10
+            ) {
+                throw new InvalidArgumentException(
+                    'La importancia de una memoria debe estar entre 1 y 10.'
+                );
+            }
+        }
         // Inicializar el identificador del personaje.
         $personajeId = null;
 
@@ -122,7 +173,16 @@ class CrearPersonajeService
                     );
                 }
             }
+            // Guardar las memorias largas iniciales del personaje.
+            foreach ($memorias as $memoria) {
 
+                $this->memoria->guardarMemoriaLarga(
+                    $personajeId,
+                    trim($memoria['contenido']),
+                    strtolower(trim($memoria['categoria'])),
+                    $memoria['importancia']
+                );
+            }
             // Confirmar todos los cambios de PostgreSQL.
             $this->conexion->commit();
 

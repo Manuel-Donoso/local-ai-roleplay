@@ -19,12 +19,18 @@ class PersonajeService
     // Modelo encargado de acceder a PostgreSQL.
     private Personaje $personaje;
 
+    // Modelo encargado de recuperar las memorias.
+    private Memoria $memoria;
+
     /**
      * Constructor del servicio.
+     *
+     * @param Memoria $memoria Modelo de acceso a las memorias.
      */
-    public function __construct()
+    public function __construct(Memoria $memoria)
     {
         $this->personaje = new Personaje();
+        $this->memoria = $memoria;
     }
 
     /**
@@ -46,7 +52,18 @@ class PersonajeService
      */
     public function obtenerPorId(int $id): ?array
     {
-        return $this->personaje->obtenerPorId($id);
+        // Recuperar los datos del personaje y sus imágenes.
+        $personaje = $this->personaje->obtenerPorId($id);
+
+        // Si el personaje no existe, devolver null.
+        if ($personaje === null) {
+            return null;
+        }
+
+        // Recuperar las memorias largas del personaje.
+        $personaje['memorias'] = $this->memoria->obtenerMemoriasLargas($id);
+
+        return $personaje;
     }
 
 

@@ -32,7 +32,7 @@ class PersonajeController
     }
 
 
-     /**
+    /**
      * Crea un personaje nuevo y almacena su galería inicial.
      *
      * Recibe una petición multipart/form-data con:
@@ -111,7 +111,20 @@ class PersonajeController
                     $datos[$campo] = null;
                 }
             }
+            // Decodificar las memorias iniciales del personaje.
+            $memorias = json_decode(
+                $_POST['memorias'] ?? '[]',
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
 
+            // Comprobar que las memorias sean una lista.
+            if (!is_array($memorias) || !array_is_list($memorias)) {
+                throw new InvalidArgumentException(
+                    'Las memorias recibidas no tienen un formato válido.'
+                );
+            }
             // Decodificar los metadatos de las imágenes.
             $metadatos = json_decode(
                 $_POST['metadatos_imagenes'] ?? '[]',
@@ -231,7 +244,6 @@ class PersonajeController
                         'metadatos' => $datosMetadatos
                     ];
                 }
-
             } elseif (!empty($metadatos)) {
 
                 // No puede haber metadatos si no se han enviado imágenes.
@@ -267,7 +279,8 @@ class PersonajeController
                 $datos,
                 $imagenes,
                 $indicePrincipal,
-                $indiceReferencia
+                $indiceReferencia,
+                $memorias
             );
 
             // Devolver el identificador del personaje creado.
@@ -276,7 +289,6 @@ class PersonajeController
                 'mensaje' => 'El personaje se ha creado correctamente.',
                 'personaje_id' => $resultado['id']
             ], 201);
-
         } catch (JsonException $error) {
 
             // El contenido JSON recibido no es válido.
@@ -284,7 +296,6 @@ class PersonajeController
                 'success' => false,
                 'error' => 'El contenido JSON enviado no es válido.'
             ], 400);
-
         } catch (InvalidArgumentException $error) {
 
             // Error de validación de los datos o archivos recibidos.
@@ -292,7 +303,6 @@ class PersonajeController
                 'success' => false,
                 'error' => $error->getMessage()
             ], 400);
-
         } catch (Throwable $error) {
 
             // Registrar el error real para facilitar su diagnóstico.

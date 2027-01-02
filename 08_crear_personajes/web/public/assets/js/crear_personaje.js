@@ -140,6 +140,349 @@
     const secondaryEmpty = $("#secondaryEmpty");
 
     /* ============================================================
+     3.1) Estado global de memorias del personaje
+     ============================================================ */
+
+    // Colección de memorias largas que se guardarán con el personaje.
+    let characterMemories = [];
+
+    // Índice de la memoria que se está editando.
+    // null significa que estamos creando una memoria nueva.
+    let editingMemoryIndex = null;
+
+    /* ---------- Memorias: referencias del DOM ---------- */
+
+    const openMemoryModalButton = $("#openMemoryModal");
+    const characterMemoryModal = $("#characterMemoryModal");
+    const closeCharacterMemoryModal = $("#closeCharacterMemoryModal");
+
+    const addCharacterMemoryButton = $("#addCharacterMemoryButton");
+    const characterMemoryForm = $("#characterMemoryForm");
+    const characterMemoryFormTitle = $("#characterMemoryFormTitle");
+
+    const characterMemoryCategory = $("#characterMemoryCategory");
+    const characterMemoryContent = $("#characterMemoryContent");
+    const characterMemoryImportance = $("#characterMemoryImportance");
+
+    const cancelCharacterMemoryButton = $("#cancelCharacterMemoryButton");
+    const characterMemoryStatus = $("#characterMemoryStatus");
+    const characterMemoryCategories = $("#characterMemoryCategories");
+
+    const characterMemoryTotal = $("#characterMemoryTotal");
+    const characterMemoryCount = $("#characterMemoryCount");
+    /* ============================================================
+     3.2) Configuración de categorías de memorias
+     ============================================================ */
+
+    // Nombres visibles de las categorías disponibles.
+    const characterMemoryCategoriesNames = {
+        identidad: "Identidad",
+        preferencias: "Preferencias",
+        relaciones: "Relaciones",
+        acontecimientos: "Acontecimientos",
+        acuerdos: "Acuerdos",
+    };
+
+    /**
+     * Abre el modal de memorias.
+     */
+    function openCharacterMemories() {
+        if (!characterMemoryModal) return;
+
+        cancelCharacterMemoryForm();
+
+        characterMemoryModal.hidden = false;
+        characterMemoryModal.setAttribute("aria-hidden", "false");
+
+        renderCharacterMemories();
+    }
+
+    /**
+     * Cierra el modal de memorias.
+     */
+    function closeCharacterMemories() {
+        if (!characterMemoryModal) return;
+
+        cancelCharacterMemoryForm();
+
+        characterMemoryModal.hidden = true;
+        characterMemoryModal.setAttribute("aria-hidden", "true");
+    }
+
+    /**
+     * Limpia y oculta el formulario de memorias.
+     */
+    function cancelCharacterMemoryForm() {
+        editingMemoryIndex = null;
+
+        characterMemoryForm.reset();
+        characterMemoryForm.hidden = true;
+
+        characterMemoryFormTitle.textContent = "Añadir memoria";
+
+        $("#saveCharacterMemoryButton").textContent = "Guardar memoria";
+    }
+
+    /**
+     * Prepara el formulario para crear una memoria nueva.
+     */
+    function showNewCharacterMemoryForm() {
+        editingMemoryIndex = null;
+
+        characterMemoryForm.reset();
+
+        characterMemoryFormTitle.textContent = "Añadir memoria";
+        $("#saveCharacterMemoryButton").textContent = "Guardar memoria";
+
+        characterMemoryForm.hidden = false;
+        characterMemoryStatus.hidden = true;
+
+        characterMemoryContent.focus();
+    }
+
+    /**
+     * Prepara el formulario para editar una memoria existente.
+     *
+     * @param {number} indice Índice de la memoria dentro del array.
+     */
+    function showEditCharacterMemoryForm(indice) {
+        const memoria = characterMemories[indice];
+
+        if (!memoria) return;
+
+        editingMemoryIndex = indice;
+
+        characterMemoryForm.reset();
+
+        characterMemoryFormTitle.textContent = "Editar memoria";
+        $("#saveCharacterMemoryButton").textContent = "Guardar cambios";
+
+        characterMemoryCategory.value = memoria.categoria;
+        characterMemoryContent.value = memoria.contenido;
+        characterMemoryImportance.value = memoria.importancia;
+
+        characterMemoryForm.hidden = false;
+        characterMemoryStatus.hidden = true;
+
+        characterMemoryContent.focus();
+    }
+
+    /**
+     * Construye la tarjeta visual de una memoria.
+     *
+     * @param {Object} memoria Datos de la memoria.
+     * @param {number} indice Índice dentro del array.
+     * @returns {HTMLElement} Tarjeta creada.
+     */
+    function createCharacterMemoryCard(memoria, indice) {
+        const tarjeta = document.createElement("article");
+        tarjeta.className = "memory-card";
+
+        // Contenido del recuerdo.
+        const contenido = document.createElement("p");
+        contenido.className = "memory-card-content";
+        contenido.textContent = memoria.contenido;
+
+        // Importancia de la memoria.
+        const importancia = document.createElement("span");
+        importancia.className = "memory-card-importance";
+        importancia.textContent = `Importancia: ${memoria.importancia}/10`;
+
+        // Contenedor de acciones.
+        const acciones = document.createElement("div");
+        acciones.className = "memory-card-actions";
+
+        // Botón para editar.
+        const editarButton = document.createElement("button");
+        editarButton.type = "button";
+        editarButton.className = "memory-edit-button";
+        editarButton.textContent = "Editar";
+
+        editarButton.addEventListener("click", () => {
+            showEditCharacterMemoryForm(indice);
+        });
+
+        // Botón para eliminar.
+        const eliminarButton = document.createElement("button");
+        eliminarButton.type = "button";
+        eliminarButton.className = "memory-delete-button";
+        eliminarButton.textContent = "Eliminar";
+
+        eliminarButton.addEventListener("click", () => {
+            deleteCharacterMemory(indice);
+        });
+
+        acciones.append(editarButton, eliminarButton);
+        tarjeta.append(contenido, importancia, acciones);
+
+        return tarjeta;
+    }
+
+    /**
+     * Renderiza todas las memorias agrupadas por categoría.
+     */
+    function renderCharacterMemories() {
+        // Limpiar el listado anterior.
+        characterMemoryCategories.innerHTML = "";
+
+        // Actualizar los contadores.
+        const total = characterMemories.length;
+
+        characterMemoryTotal.textContent = `${total} ${total === 1 ? "memoria" : "memorias"}`;
+
+        characterMemoryCount.textContent = `${total} ${total === 1 ? "memoria" : "memorias"}`;
+
+        // Si no hay memorias, mostrar el mensaje inicial.
+        if (total === 0) {
+            characterMemoryStatus.hidden = false;
+            characterMemoryStatus.textContent = "Todavía no has añadido ninguna memoria.";
+
+            return;
+        }
+
+        characterMemoryStatus.hidden = true;
+
+        // Agrupar las memorias por categoría.
+        const grupos = {};
+
+        characterMemories.forEach((memoria, indice) => {
+            if (!grupos[memoria.categoria]) {
+                grupos[memoria.categoria] = [];
+            }
+
+            grupos[memoria.categoria].push({
+                memoria,
+                indice,
+            });
+        });
+
+        // Recorrer las categorías en el orden establecido.
+        Object.entries(characterMemoryCategoriesNames).forEach(([clave, nombre]) => {
+            const memoriasCategoria = grupos[clave];
+
+            if (!memoriasCategoria || memoriasCategoria.length === 0) {
+                return;
+            }
+
+            const seccion = document.createElement("section");
+            seccion.className = "memory-category";
+
+            const titulo = document.createElement("h3");
+            titulo.textContent = nombre;
+
+            seccion.appendChild(titulo);
+
+            memoriasCategoria.forEach(({ memoria, indice }) => {
+                seccion.appendChild(createCharacterMemoryCard(memoria, indice));
+            });
+
+            characterMemoryCategories.appendChild(seccion);
+        });
+    }
+
+    /**
+     * Elimina una memoria de la colección temporal.
+     *
+     * @param {number} indice Índice de la memoria.
+     */
+    function deleteCharacterMemory(indice) {
+        const memoria = characterMemories[indice];
+
+        if (!memoria) return;
+
+        const confirmar = window.confirm("¿Seguro que quieres eliminar esta memoria?");
+
+        if (!confirmar) return;
+
+        // Eliminar la memoria del array.
+        characterMemories.splice(indice, 1);
+
+        // Si estábamos editando esa memoria, cancelar la edición.
+        if (editingMemoryIndex === indice) {
+            cancelCharacterMemoryForm();
+        }
+
+        // Si se eliminó una memoria anterior a la que editábamos,
+        // actualizar su índice.
+        else if (editingMemoryIndex !== null && editingMemoryIndex > indice) {
+            editingMemoryIndex--;
+        }
+
+        // Actualizar el listado y los contadores.
+        renderCharacterMemories();
+    }
+
+    /**
+     * Guarda una memoria nueva o actualiza una existente.
+     *
+     * @param {Event} evento Evento submit del formulario.
+     */
+    function saveCharacterMemory(evento) {
+        evento.preventDefault();
+
+        // Recuperar y normalizar los valores.
+        const contenido = characterMemoryContent.value.trim();
+        const categoria = characterMemoryCategory.value;
+        const importancia = Number(characterMemoryImportance.value);
+
+        // Validar el contenido.
+        if (!contenido) {
+            characterMemoryContent.focus();
+            return;
+        }
+
+        // Validar la categoría.
+        if (!Object.hasOwn(characterMemoryCategoriesNames, categoria)) {
+            characterMemoryCategory.focus();
+            return;
+        }
+
+        // Validar la importancia.
+        if (!Number.isInteger(importancia) || importancia < 1 || importancia > 10) {
+            characterMemoryImportance.focus();
+            return;
+        }
+
+        // Construir el objeto de memoria.
+        const memoria = {
+            categoria,
+            contenido,
+            importancia,
+        };
+
+        // Actualizar una memoria existente o añadir una nueva.
+        if (editingMemoryIndex !== null) {
+            characterMemories[editingMemoryIndex] = memoria;
+        } else {
+            characterMemories.push(memoria);
+        }
+
+        // Limpiar y ocultar el formulario.
+        cancelCharacterMemoryForm();
+
+        // Actualizar el listado y los contadores.
+        renderCharacterMemories();
+    }
+
+    /* ============================================================
+     3.3) Eventos del modal de memorias
+     ============================================================ */
+
+    // Abrir el modal de memorias.
+    openMemoryModalButton?.addEventListener("click", openCharacterMemories);
+
+    // Cerrar el modal.
+    closeCharacterMemoryModal?.addEventListener("click", closeCharacterMemories);
+
+    // Mostrar el formulario para añadir una memoria.
+    addCharacterMemoryButton?.addEventListener("click", showNewCharacterMemoryForm);
+
+    // Cancelar la creación o edición.
+    cancelCharacterMemoryButton?.addEventListener("click", cancelCharacterMemoryForm);
+
+    // Guardar una memoria nueva o modificada.
+    characterMemoryForm?.addEventListener("submit", saveCharacterMemory);
+    /* ============================================================
      4) Funciones de render
      ============================================================ */
 
@@ -717,7 +1060,7 @@
                         // cambiar la imagen principal ni la imagen de ficha.
                         const imagenExistente = galleryImages.find((img) => img.url === urlImagen);
 
-                       if (!imagenExistente) {
+                        if (!imagenExistente) {
                             galleryImages.push({
                                 url: urlImagen,
                                 source: "retouched",
@@ -790,25 +1133,24 @@
             botonGuardar.textContent = "Guardando personaje...";
 
             try {
-           // Crear el formulario multipart.
+                // Crear el formulario multipart.
                 const formData = new FormData();
 
                 // Añadir los datos del personaje.
                 formData.append("datos", JSON.stringify(datosPersonaje));
-
+                // Añadir las memorias largas iniciales del personaje.
+                // Se envían como JSON, incluso si la colección está vacía.
+                formData.append("memorias", JSON.stringify(characterMemories));
                 // Obtener los índices de las imágenes seleccionadas.
                 const indicePrincipal = galleryImages.indexOf(mainImage);
                 const indiceReferencia = galleryImages.indexOf(characterImage);
 
                 // Añadir los índices de las imágenes.
-                formData.append(
-                    "principal",
-                    indicePrincipal >= 0 ? String(indicePrincipal) : ""
-                );
+                formData.append("principal", indicePrincipal >= 0 ? String(indicePrincipal) : "");
 
                 formData.append(
                     "referencia",
-                    indiceReferencia >= 0 ? String(indiceReferencia) : ""
+                    indiceReferencia >= 0 ? String(indiceReferencia) : "",
                 );
 
                 // Preparar los metadatos de la galería.
@@ -817,10 +1159,7 @@
                     nombre_original: img.nombreOriginal ?? null,
                 }));
 
-                formData.append(
-                    "metadatos_imagenes",
-                    JSON.stringify(metadatosImagenes)
-                );
+                formData.append("metadatos_imagenes", JSON.stringify(metadatosImagenes));
 
                 // Recuperar y adjuntar todas las imágenes.
                 for (let i = 0; i < galleryImages.length; i++) {
@@ -834,8 +1173,7 @@
 
                     const blob = await respuestaImagen.blob();
 
-                    const nombreArchivo =
-                        imagen.nombreOriginal || `imagen-${i + 1}.png`;
+                    const nombreArchivo = imagen.nombreOriginal || `imagen-${i + 1}.png`;
 
                     formData.append("imagenes[]", blob, nombreArchivo);
                 }
@@ -845,7 +1183,7 @@
                 const respuesta = await fetch("/api/personajes", {
                     method: "POST",
                     body: formData,
-                });             
+                });
 
                 // Recuperar la respuesta JSON del servidor.
                 const resultado = await respuesta.json();
